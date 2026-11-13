@@ -367,6 +367,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const fl = F => fmt.num(fromSI('fluence', 'J/cm²', F), 4) + ' J/cm²';
     const lpd = L => fmt.si(L / 100, 'W/cm', 4);                     // L in W/m → W/cm
     const RANGE = 'A result is out of range. Check the input values and units.';
+    // A ratio rounded to 12 digits, for the comparisons with a limit. Unit factors are not exact in binary (200 µm is not
+    // exactly 0.2 mm), so an operating value equal to the LIDT would otherwise come out as 0.9999999999999999 times it.
+    const clean = x => parseFloat(x.toPrecision(12));
 
     // Example optics from the typical-values table: [key, label, LIDT, its unit, test wavelength in nm, test pulse duration, its unit].
     // All are peak values. A preset fills the datasheet fields only.
@@ -472,7 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
             checkPreset(v);
             luSel.dataset.prev = v.lu;
             const w = v.d / 2;
-            const rwl = v.wl / v.swl;
+            const rwl = clean(v.wl / v.swl);
             const notes = [];
 
             if (v.mode === 'cw') {
@@ -480,7 +483,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const P = need(v.p, 'p', 'power');
                 const scaled = spec * rwl;
                 const op = 2 * P / v.d;     // W/m: 2P/d is the Thorlabs rule of thumb; the exact Gaussian maximum is √(2/π)·P/w ≈ 1.6 P/d, so this is conservative
-                const margin = scaled / op, ipk = 2 * P / (Math.PI * w * w);
+                const margin = clean(scaled / op), ipk = 2 * P / (Math.PI * w * w);
                 if (!(margin > 0 && isFinite(margin) && isFinite(ipk))) throw Calc.fail(RANGE);
                 drawScale(op, scaled / v.sf, scaled, lpd, setVerdict(margin, v.sf));
                 opLabel.textContent = 'Operating linear power density (Thorlabs rule, 2P/d)';
@@ -513,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const scaled = spec * ftau * fwl;
             const Fpk = 2 * E / (Math.PI * w * w), Favg = Fpk / 2;
             const op = v.sconv === 'avg' ? Favg : Fpk;
-            const margin = scaled / op;
+            const margin = clean(scaled / op);
             const Ppk = E / tau, ipk = 2 * Ppk / (Math.PI * w * w);    // rectangular-pulse estimate for display
             if (!(margin > 0 && isFinite(margin) && isFinite(ipk))) throw Calc.fail(RANGE);
             drawScale(op, scaled / v.sf, scaled, fl, setVerdict(margin, v.sf));

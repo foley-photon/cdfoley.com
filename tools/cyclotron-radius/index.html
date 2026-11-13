@@ -295,7 +295,9 @@ document.addEventListener('DOMContentLoaded', () => {
             regime.textContent = lab; regime.className = cls; regime.hidden = false;
             note('r-note', sa < 1e-12 ? 'Along the field (α = 0° or 180°) the particle does not gyrate.'
                 : 'Diameter ' + fmt.si(2 * r, 'm', 4, { max: 3 }) + '. Classical formula: ' + fmt.si(rn, 'm', 5, { max: 3 }) + (r / rn - 1 < 1e-6 ? ', the same to within 1 ppm.' : '; the relativistic radius is ' + fmt.num((r / rn - 1) * 100, 3) + ' % larger.'));
-            note('f-note', eps > 1e-6 ? 'Lower than the low-energy value f₀ by the factor γ = ' + fmt.num(k.gam, 6) + '.' : 'Equal to f₀ to within ' + (eps < 1e-9 ? '1 part in 10⁹.' : fmt.num(eps * 1e6, 2) + ' ppm.'));
+            // γ to six figures reads "1" until ε = K/mc² reaches 5 × 10⁻⁶, so below 10⁻⁴ (where the Lorentz factor row writes 1 + ε) the shift is given in ppm
+            note('f-note', eps >= 1e-4 ? 'Lower than the low-energy value f₀ by the factor γ = ' + fmt.num(k.gam, 6) + '.'
+                : eps >= 1e-9 ? 'Lower than the low-energy value f₀ by ' + fmt.num(eps / (1 + eps) * 1e6, 2) + ' ppm.' : 'Equal to f₀ to within 1 part in 10⁹.');
             // the split across and along the field says something only off 90°, where the path is a helix
             note('v-note', 'β = v/c = ' + fmt.num(k.v / c, 5) + (Math.abs(ca) > 1e-12 ? '; across the field ' + fmt.num(k.v * sa / 1e3, 5) + ' km/s, along it ' + fmt.num(k.v * ca / 1e3, 5) + ' km/s.' : '.'));
             let mzf = null;

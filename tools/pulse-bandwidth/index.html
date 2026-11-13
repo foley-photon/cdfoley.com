@@ -187,7 +187,7 @@
                         <div class="input-unit"><input id="L" name="L" value="10" inputmode="decimal" data-optional data-label="material thickness"><select data-dim="length" data-units="µm,mm,cm,m" data-default="mm"></select></div>
                     </div>
                 </div>
-                <p class="hint" style="margin:-.4rem 0 .9rem">The total path through windows, lenses, beamsplitters, or a crystal that a transform-limited pulse will cross. The group velocity dispersion comes from each material’s Sellmeier equation at the center wavelength (refractive index data from the refractiveindex.info database; see below), and the stretched duration assumes a Gaussian pulse that is transform-limited going in.</p>
+                <p class="hint" style="margin:-.4rem 0 .9rem">The total path through windows, lenses, beamsplitters, or a crystal that a transform-limited pulse will cross. The group velocity dispersion comes from each material’s Sellmeier equation at the center wavelength (refractive index data from the refractiveindex.info database; see below), and the stretched duration assumes a Gaussian pulse that is transform-limited going in. Leave the thickness blank, or set the material to None, to skip these results.</p>
             </div>
         </form>
 
@@ -211,8 +211,8 @@
                         <span class="result-note">For a Gaussian pulse with a linear chirp, τ/τ<sub>TL</sub> = √(1 + C²). The GDD is what would stretch the transform-limited pulse to the measured duration; its sign cannot be told from widths alone, and other causes (satellite pulses, several longitudinal modes, higher-order phase) give the same product.</span></div>
                     <div class="result"><span class="result-label">Optical cycles in the FWHM<span class="sym">τ/(λ₀/c)</span></span><output class="result-value" data-out="cycles">—</output>
                         <span class="result-note">Below about three cycles the pulse is “few-cycle” and the spectrum is a large fraction of the carrier frequency, so widths in nm become approximate.</span></div>
-                    <div class="result"><span class="result-label">Coherence length<span class="sym">c·τ</span></span><output class="result-value" data-out="lcoh">—</output>
-                        <span class="result-note">The path difference over which the pulse can interfere with a delayed copy of itself, and the length of the pulse in space. For a transform-limited pulse it is also about K·c/Δν.</span></div>
+                    <div class="result"><span class="result-label">Coherence length<span class="sym">K·c/Δν</span></span><output class="result-value" data-out="lcoh">—</output>
+                        <span class="result-note" id="lcoh-note">The path difference over which the pulse can interfere with a delayed copy of itself. For a transform-limited pulse it is also the length of the pulse in space, c·τ.</span></div>
                     <div class="result text"><span class="result-label">What this bandwidth means for spectroscopy</span><output class="result-value" data-out="resol">—</output></div>
                     <div class="result" hidden><span class="result-label">Group velocity dispersion at λ₀<span class="sym">GVD</span></span><output class="result-value" data-out="gvd">—</output>
                         <span class="result-note" id="gvd-note"></span></div>
@@ -257,7 +257,7 @@
         <p>The numbers are closed forms. For a Gaussian field \(e^{-(t/\tau_G)^2}\) the intensity FWHM is \(\tau = \tau_G\sqrt{2\ln 2}\) and the spectral intensity is a Gaussian of FWHM \(\Delta\nu = \sqrt{2\ln 2}/(\pi\tau_G)\), so \(\Delta\nu\,\tau = 2\ln 2/\pi\). The spectrum of \(\operatorname{sech}(t/\tau_s)\) is \(\operatorname{sech}(\pi^2\tau_s\nu)\), giving \(4\,\text{arccosh}^2\sqrt{2}/\pi^2\). The one-sided exponential has a Lorentzian spectrum of FWHM \(1/(\pi\tau_e)\) and an intensity FWHM of \(\tau_e\ln 2/2\). The rectangular pulse has a sinc² spectrum whose half-maximum points are at \(x = 1.3916\), giving \(2x/\pi\). The calculator’s value of K comes from these expressions, and a numerical Fourier transform of each envelope reproduces them to better than 1&nbsp;%.</p>
         <p>Bandwidth is one quantity in several units. With \(\lambda_0\) the center wavelength, \(c\) the speed of light, and \(h\) Planck’s constant,</p>
         <div class="formula">\[ \Delta\lambda = \frac{\lambda_0^2}{c}\,\Delta\nu, \qquad \Delta\tilde\nu = \frac{\Delta\nu}{c}, \qquad \Delta E = h\,\Delta\nu . \]</div>
-        <p>The first relation is the derivative of \(\lambda = c/\nu\) and is accurate while \(\Delta\lambda \ll \lambda_0\); the calculator flags spectra wider than 20&nbsp;% of the center wavelength, where it is only indicative. The other two are exact, which is why a width in cm⁻¹ or GHz means the same thing at every wavelength and a width in nm does not: 1&nbsp;nm is 40&nbsp;cm⁻¹ at 500&nbsp;nm but 8.8&nbsp;cm⁻¹ at 1064&nbsp;nm (see <a href="/learn/spectroscopic-units/">energy units in spectroscopy</a>). The number of optical cycles is \(\tau/(\lambda_0/c)\), with \(\lambda_0/c = 2.67\)&nbsp;fs at 800&nbsp;nm, and the coherence length is \(c\tau\).</p>
+        <p>The first relation is the derivative of \(\lambda = c/\nu\) and is accurate while \(\Delta\lambda \ll \lambda_0\); the calculator flags spectra wider than 20&nbsp;% of the center wavelength, where it is only indicative. The other two are exact, which is why a width in cm⁻¹ or GHz means the same thing at every wavelength and a width in nm does not: 1&nbsp;nm is 40&nbsp;cm⁻¹ at 500&nbsp;nm but 8.8&nbsp;cm⁻¹ at 1064&nbsp;nm (see <a href="/learn/spectroscopic-units/">energy units in spectroscopy</a>). The number of optical cycles is \(\tau/(\lambda_0/c)\), with \(\lambda_0/c = 2.67\)&nbsp;fs at 800&nbsp;nm, and the coherence length is \(Kc/\Delta\nu\), the path difference at which the fringes a Gaussian pulse makes with a delayed copy of itself have lost half their contrast. For a transform-limited pulse that is the length of the pulse in space, \(c\tau\); a pulse above the limit is longer than its coherence length.</p>
 
         <h2>Why K is a floor, not a formula</h2>
         <p>The inequality says what a pulse of duration τ <em>can</em> have at best. Most pulses have more bandwidth than that, for one of three reasons.</p>
@@ -466,15 +466,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // rotational line spacings 2B (cm⁻¹) from Huber & Herzberg (1979): H₂ B = 60.85, HCl 10.59, N₂ 1.998, NO 1.672, I₂ 0.0374
     const LINES = [['H₂', 121.7], ['HCl', 21.2], ['N₂', 4.0], ['NO', 3.3], ['I₂', 0.075]];
     const list = a => a.map(l => l[0]).join(', ').replace(/, ([^,]*)$/, ' and $1');
-    function reading(dnu, tau) {
+    function reading(dnu, tau, tauTL) {
         const w = cm1(dnu), ghz = dnu / 1e9;
+        // a pulse well above the transform limit (several modes, strong chirp) has the spectral width without the time resolution
+        const long = tau > 3 * tauTL;
+        const slow = ' The ' + fmt.si(tau, 's', 3) + ' pulse is ' + fmt.num(tau / tauTL, 3) + ' times longer than this bandwidth requires, so it has the spectral width of a ' + fmt.si(tauTL, 's', 3) + ' pulse without its time resolution.';
         const head = '<strong>' + cmText(dnu) + ' (' + fmt.si(dnu, 'Hz', 3) + ')</strong>: ';
         if (w < 0.01) return head + 'narrower than the Doppler width of a gas-phase line at room temperature (0.015–0.1 cm⁻¹, 0.4–3 GHz, in the visible and UV), so the sample rather than the laser limits the resolution. Hyperfine and isotope structure of a few hundred MHz can be resolved with Doppler-free methods. Only a nanosecond laser running on a single longitudinal mode gets here.';
         const res = LINES.filter(l => l[1] > w), un = LINES.filter(l => l[1] <= w);
         if (w < 0.3) return head + 'comparable with room-temperature Doppler widths (0.015–0.1 cm⁻¹ in the visible and UV). It resolves the rotational lines of ' + list(res) + (un.length ? ', but not the ' + fmt.num(un[0][1], 2) + ' cm⁻¹ spacing of ' + list(un) : ', whose spacings run from ' + fmt.num(res[res.length - 1][1], 2) + ' to ' + fmt.num(res[0][1], 3) + ' cm⁻¹') + '. This is the regime of REMPI and LIF with nanosecond dye lasers and OPOs.';
-        if (w < 100) return head + 'too broad to resolve the rotational structure of ' + list(un) + ' (lines ' + fmt.num(un[un.length - 1][1], 2) + (un.length > 1 ? '–' + fmt.num(un[0][1], 3) : '') + ' cm⁻¹ apart)' + (res.length ? ', though ' + list(res) + ' (' + fmt.num(res[res.length - 1][1], 3) + (res.length > 1 ? '–' + fmt.num(res[0][1], 3) : '') + ' cm⁻¹) would still show it' : '') + '. Vibrational bands, hundreds of cm⁻¹ apart, are resolved. This is the picosecond middle ground: vibrationally resolved, rotationally blind, with time resolution to match.';
-        if (w < 1000) return head + 'rotational structure is gone, and low-frequency vibrations (bends, torsions, and lattice modes below ' + fmt.num(w, 2) + ' cm⁻¹) fall inside the pulse spectrum, so several vibrational levels are excited at once as a wavepacket. Stretching vibrations at 1000–4000 cm⁻¹ are still separated. Femtosecond time resolution is bought with this spectral width.';
-        return head + 'wider than 1000 cm⁻¹, so most vibrational structure lies inside the pulse. This is the few-cycle regime: the spectrum is a large fraction of the carrier frequency, and widths in nm are only approximate.';
+        if (w < 100) return head + 'too broad to resolve the rotational structure of ' + list(un) + ' (lines ' + fmt.num(un[un.length - 1][1], 2) + (un.length > 1 ? '–' + fmt.num(un[0][1], 3) : '') + ' cm⁻¹ apart)' + (res.length ? ', though ' + list(res) + ' (' + fmt.num(res[res.length - 1][1], 3) + (res.length > 1 ? '–' + fmt.num(res[0][1], 3) : '') + ' cm⁻¹) would still show it' : '') + '. Vibrational bands, hundreds of cm⁻¹ apart, are resolved.' + (long ? slow : ' This is the picosecond middle ground: vibrationally resolved, ' + (res.length > 1 ? 'rotationally blind for the heavier molecules' : 'rotationally blind') + ', with time resolution to match.');
+        if (w < 1000) return head + 'rotational structure is gone, and low-frequency vibrations (bends, torsions, and lattice modes below ' + fmt.num(w, 2) + ' cm⁻¹) fall inside the pulse spectrum' + (long ? '.' : ', so several vibrational levels are excited at once as a wavepacket.') + ' Stretching vibrations at 1000–4000 cm⁻¹ are still separated.' + (long ? slow : ' Femtosecond time resolution is bought with this spectral width.');
+        return head + 'wider than 1000 cm⁻¹, so most vibrational structure lies inside the pulse.' + (long ? slow : ' This is the few-cycle regime: the spectrum is a large fraction of the carrier frequency, and widths in nm are only approximate.');
     }
 
     // ---- chart 1: duration vs. transform-limited bandwidth, with the user's pulse and sourced laser systems
@@ -562,6 +565,19 @@ document.addEventListener('DOMContentLoaded', () => {
             (Ldbl < 1e6 ? 'The pulse doubles after ' + fmt.si(Ldbl * 1e-3, 'm', 3) + '.' : 'At this duration the pulse would need more than 1000 km of material to double; dispersion is negligible.');
     }
 
+    // Keep the bandwidth when its unit changes, as the other unit lists do. The width goes through Δν at the center wavelength
+    // (nm and pm depend on it). While the text is unedited the exact Δν is carried along, so switching back and forth does
+    // not drift by the rounding.
+    const bwIn = document.getElementById('bw'), bwuSel = document.querySelector('select[name="bwu"]');
+    const wlIn = document.getElementById('wl'), wlSel = wlIn.closest('.input-unit').querySelector('select');
+    bwuSel.addEventListener('change', () => {
+        const from = bwuSel.dataset.prev, lam = Calc.toSI('length', wlSel.value, Calc.parseNum(wlIn.value)), ex = bwIn._exact;
+        const hz = ex && ex.text === bwIn.value && ex.unit === from && ex.lam === lam ? ex.hz : PB.toDnu(Calc.parseNum(bwIn.value), from, lam);
+        const x = hz / PB.toDnu(1, bwuSel.value, lam);
+        if (x > 0 && isFinite(x)) { bwIn.value = fmt.plain(x, 6); bwIn._exact = { hz, text: bwIn.value, unit: bwuSel.value, lam }; }
+        bwuSel.dataset.prev = bwuSel.value;
+    });
+
     function need(x, name, label) {
         if (!isFinite(x)) throw Calc.fail('Enter a value for ' + label + '.', name);
         if (!(x > 0)) throw Calc.fail(label.charAt(0).toUpperCase() + label.slice(1) + ' must be greater than zero.', name);
@@ -573,6 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
         form: '#calc',
         compute(v) {
             showFields(v.known);
+            bwuSel.dataset.prev = v.bwu;
             const lam = v.wl, nu0 = c / lam, mode = v.known;
             const shape = PB.SHAPES[v.shape], K = shape.K;
             let tau = null, dnu = null, tauTL, dnuTL, tbp = null, ratio = null;
@@ -587,12 +604,13 @@ document.addEventListener('DOMContentLoaded', () => {
             else { tbp = dnu * tau; ratio = tbp / K; tauTL = K / dnu; dnuTL = K / tau; }
             if (![tau, dnu, tauTL].every(x => isFinite(x) && x > 0)) throw Calc.fail('A result is out of range. Check the input values and units.');
             const dlam = lam * lam * dnu / c, frac = dlam / lam;
-            const cycles = tau / (lam / c), period = lam / c, lcoh = c * tau;
+            // the coherence length follows the spectrum (K·c/Δν = c·τ_TL), so it equals the pulse length c·τ only at the transform limit
+            const cycles = tau / (lam / c), period = lam / c, lcoh = c * tauTL;
             if (dnu >= nu0) throw Calc.fail('The bandwidth (' + fmt.si(dnu, 'Hz', 3) + ') is larger than the optical frequency itself (' + fmt.si(nu0, 'Hz', 3) + ' at ' + fmt.si(lam, 'm', 3) + '): no pulse at this wavelength can be that short or that broad. Check the units.', mode === 'bw' ? 'bw' : 'tau');
 
             // dispersion
             let disp = null;
-            if (v.mat !== 'none') {
+            if (v.mat !== 'none' && isFinite(v.L)) {                           // a blank thickness skips the dispersion results
                 const mat = PB.MATERIALS[v.mat], lum = lam * 1e6;
                 const L = need(v.L, 'L', 'material thickness'), Lmm = L * 1e3;
                 const G = PB.gvd(mat, lum), n = PB.index(mat, lum);
@@ -617,6 +635,9 @@ document.addEventListener('DOMContentLoaded', () => {
             note('tau-note').textContent = mode === 'bw'
                 ? 'Transform-limited: the shortest ' + shape.name + ' pulse this spectrum can produce. Chirp or a non-flat spectral phase makes the real pulse longer.'
                 : mode === 'tau' ? 'As entered.' : 'As entered; the measured spectrum could support ' + fmt.si(tauTL, 's', 3) + '.';
+            note('lcoh-note').textContent = 'The path difference over which the pulse can interfere with a delayed copy of itself. ' + (mode === 'both'
+                ? 'The bandwidth sets it, not the measured duration: the pulse itself is c·τ = ' + fmt.si(c * tau, 'm', 4) + ' long in space.'
+                : 'For a transform-limited pulse it is also the length of the pulse in space, c·τ.');
             if (disp) {
                 note('gvd-note').innerHTML = 'n = ' + fmt.num(disp.n, 5) + ' at ' + fmt.si(lam, 'm', 4) + ', from the ' + disp.mat.name + ' Sellmeier equation of ' + disp.mat.src + ', fitted for ' + disp.mat.range[0] + '–' + disp.mat.range[1] + ' µm' +
                     (disp.inRange ? '.' : '. <strong>Your wavelength is outside that range, so this is an extrapolation.</strong>') + (disp.G < 0 ? ' The GVD is anomalous (negative) here: blue travels faster than red, and the pulse is stretched with the opposite chirp.' : '');
@@ -635,7 +656,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 chirp: mode === 'both' ? (ratio < 0.98 ? 'not defined below the limit' : ratio < 1.1 ? 'C ≈ 0: no measurable chirp' : 'C = ' + fmt.num(chirpC, 3) + ', equivalent GDD ±' + fmt.num(gddEq, 4) + ' fs²' + (disp ? ' (' + fmt.si(gddEq / Math.abs(disp.G) * 1e-3, 'm', 3) + ' of ' + disp.mat.name + ')' : '')) : null,
                 cycles: fmt.num(cycles, 4) + ' (period ' + fmt.si(period, 's', 3) + ')',
                 lcoh: fmt.si(lcoh, 'm', 4),
-                resol: { html: reading(dnu, tau) },
+                resol: { html: reading(dnu, tau, tauTL) },
                 gvd: disp ? fmt.num(disp.G, 4) + ' fs²/mm' : null,
                 gdd: disp ? fmt.num(disp.gdd, 4) + ' fs²' : null,
                 tout: disp ? nb(fmt.si(disp.tauOut, 's', 4)) + ' (' + (disp.tauOut / disp.tauIn < 1.0005 ? 'unchanged to 0.05 %' : '+' + fmt.pct(disp.tauOut / disp.tauIn - 1, 3)) + ')' : null,
@@ -646,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
         after() { drawMap(); drawDisp(); },
         onError() {
             state = null;
+            bwuSel.dataset.prev = bwuSel.value;
             setBadge('', '');
             mapNote.textContent = ''; dispNote.textContent = '';
             [mapBox, dispBox].forEach(b => { clearTimeout(b._plotT); b._plot = null; b.innerHTML = ''; });

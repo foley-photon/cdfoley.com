@@ -7,10 +7,12 @@ provenance) and writes tools/stopping-power/{pstar,astar,estar}.json and materia
 NIST's complete tables: only the curated list of commonly used materials in CURATED below is written, each kept to the
 programs that tabulate it (nickel, tantalum and ICRU soft tissue exist in ESTAR only). Each file keeps NIST's default
 energy grid and, per material, only the columns the calculator uses, with NIST's four significant figures unchanged:
-  PSTAR/ASTAR: electronic and nuclear mass stopping power (MeV cm2/g), CSDA and projected range (g/cm2)
-  ESTAR:       collision and radiative mass stopping power (MeV cm2/g), CSDA range (g/cm2)
-Totals are not stored: the calculator adds the two parts, which reproduces NIST's total to its last digit or one unit
-in it (checked below).
+  PSTAR/ASTAR: electronic, nuclear and total mass stopping power (MeV cm2/g), CSDA and projected range (g/cm2)
+  ESTAR:       collision, radiative and total mass stopping power (MeV cm2/g), CSDA range (g/cm2)
+Between grid points the calculator adds the two interpolated parts (each is closer to a power law than their sum, so it
+interpolates better). At a grid point it shows NIST's own total (St): NIST rounds each column separately, so the sum of
+the two rounded parts is one unit off in the last digit of the total at about a quarter of the grid points, and never
+more (checked below).
 """
 import csv, json, os, re, sys
 
@@ -65,6 +67,8 @@ def build(prog, cols):
         tot = float(r['total_stopping_MeV_cm2_g'])
         parts = sum(float(r[c]) for k, c in cols.items() if k in ('Se', 'Sn', 'Sc', 'Sr'))
         assert abs(parts - tot) <= 1.5e-3 * tot, (prog, mid, r['energy_MeV'], parts, tot)
+        unit = 10.0 ** (int(format(tot, '.3e').split('e')[1]) - 3)           # one unit in the total's fourth figure
+        assert abs(float(format(parts, '.4g')) - tot) <= 1.001 * unit, (prog, mid, r['energy_MeV'], parts, tot)
     for mid in order:
         if E is None: E = mats[mid]['E']
         assert mats[mid]['E'] == E, (prog, mid)
@@ -80,9 +84,10 @@ def build(prog, cols):
     return [[m['id'], m['n'], 1 if m['el'] else 0, m['rho'], m['I']] for m in (mats[k] for k in order)]
 
 MAT = {}
-MAT['pa'] = build('PSTAR', {'Se': 'electronic_stopping_MeV_cm2_g', 'Sn': 'nuclear_stopping_MeV_cm2_g', 'R': 'csda_range_g_cm2', 'Rp': 'projected_range_g_cm2'})
-assert [r[0] for r in MAT['pa']] == [r[0] for r in build('ASTAR', {'Se': 'electronic_stopping_MeV_cm2_g', 'Sn': 'nuclear_stopping_MeV_cm2_g', 'R': 'csda_range_g_cm2', 'Rp': 'projected_range_g_cm2'})], 'PSTAR and ASTAR list different materials'
-MAT['e'] = build('ESTAR', {'Sc': 'collision_stopping_MeV_cm2_g', 'Sr': 'radiative_stopping_MeV_cm2_g', 'R': 'csda_range_g_cm2'})
+ION = {'Se': 'electronic_stopping_MeV_cm2_g', 'Sn': 'nuclear_stopping_MeV_cm2_g', 'St': 'total_stopping_MeV_cm2_g', 'R': 'csda_range_g_cm2', 'Rp': 'projected_range_g_cm2'}
+MAT['pa'] = build('PSTAR', ION)
+assert [r[0] for r in MAT['pa']] == [r[0] for r in build('ASTAR', ION)], 'PSTAR and ASTAR list different materials'
+MAT['e'] = build('ESTAR', {'Sc': 'collision_stopping_MeV_cm2_g', 'Sr': 'radiative_stopping_MeV_cm2_g', 'St': 'total_stopping_MeV_cm2_g', 'R': 'csda_range_g_cm2'})
 
 # The material menus, loaded with the page so the selects exist before the calculator starts: [id, label, element?, density
 # (g/cm3), I (eV)] per material, PSTAR/ASTAR set ('pa') and ESTAR set ('e'). Each set keeps its own program's density and I.

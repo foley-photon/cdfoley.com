@@ -143,13 +143,49 @@
         return n;
     }
     function drawable(x, y, log) { return isFinite(x) && isFinite(y) && !(log.x && x <= 0) && !(log.y && y <= 0); }
+    // Pixel coordinates are written within ±BIG: far outside any chart, while a point many axis widths away would
+    // otherwise be written as 5.6e+31, or beyond the range of SVG's numbers ("Expected number"). Lines are clipped to
+    // that square, which keeps their direction; other marks are clamped to it or left out.
+    var BIG = 1e6;
+    function pin(v) { return Math.max(-BIG, Math.min(BIG, v)); }
+    // the part of segment a–b inside the square: [start, end, start moved, end moved], or null when it misses the square
+    function clipSeg(a, b) {
+        var ia = Math.abs(a[0]) <= BIG && Math.abs(a[1]) <= BIG, ib = Math.abs(b[0]) <= BIG && Math.abs(b[1]) <= BIG;
+        var s = ia ? a : enter(a, b), e = ib ? b : enter(b, a);
+        return s && e ? [s, e, !ia, !ib] : null;
+    }
+    // where the segment from p (outside the square) toward q first meets it, or null when it never does
+    function enter(p, q) {
+        for (var i = 0; i < 4; i++) {
+            var j = i < 2 ? 0 : 1, e = i % 2 ? BIG : -BIG;
+            if (!(i % 2 ? p[j] > e : p[j] < e)) continue;   // p is not beyond this edge
+            if (i % 2 ? q[j] > e : q[j] < e) return null;    // both ends are beyond it: the segment misses the square
+            var pt = cross(p, q, i);
+            if (Math.abs(pt[1 - j]) <= BIG) return pt;
+        }
+        return null;
+    }
+    // where segment a–b crosses edge i of the square (x = −BIG, x = BIG, y = −BIG, y = BIG), measured from the endpoint
+    // nearer that edge: a parameter t near 0 or 1 would lose the position when the other endpoint is very far away
+    function cross(a, b, i) {
+        var j = i < 2 ? 0 : 1, o = 1 - j, e = i % 2 ? BIG : -BIG, n = Math.abs(e - a[j]) <= Math.abs(e - b[j]) ? a : b, f = n === a ? b : a, pt = [];
+        pt[j] = e;
+        pt[o] = n[o] + (e / 2 - n[j] / 2) / (f[j] / 2 - n[j] / 2) * (f[o] / 2 - n[o] / 2) * 2;
+        return pt;
+    }
     function pathFrom(xs, ys, sx, sy, log) {
-        var d = '', pen = false;
+        var d = '', pen = false, prev = null;
+        var xy = function (p) { return p[0].toFixed(2) + ',' + p[1].toFixed(2); };
         for (var i = 0; i < xs.length; i++) {
-            var x = xs[i], y = ys[i];
-            if (!drawable(x, y, log)) { pen = false; continue; }
-            d += (pen ? 'L' : 'M') + sx(x).toFixed(2) + ',' + sy(y).toFixed(2);
-            pen = true;
+            var p = drawable(xs[i], ys[i], log) ? [sx(xs[i]), sy(ys[i])] : null;
+            if (!p || !isFinite(p[0]) || !isFinite(p[1])) { pen = false; prev = null; continue; }
+            if (!prev) { pen = Math.abs(p[0]) <= BIG && Math.abs(p[1]) <= BIG; if (pen) d += 'M' + xy(p); }
+            else {
+                var c = clipSeg(prev, p);
+                if (!c) pen = false;
+                else { if (!pen || c[2]) d += 'M' + xy(c[0]); d += 'L' + xy(c[1]); pen = !c[3]; }
+            }
+            prev = p;
         }
         return d;
     }
@@ -232,6 +268,8 @@
         if (!log.y && yo.min === undefined && ymin !== 0) { var lo = ymin - (ymax - ymin) * 0.04; if (isFinite(lo)) ymin = lo; }
         if (log.y && yo.min === undefined) ymin = Math.pow(10, Math.floor(Math.log10(ymin) * 4) / 4);
         if (log.y && yo.max === undefined) ymax = Math.pow(10, Math.ceil(Math.log10(ymax) * 4) / 4);
+        // an axis whose span overflows (limits near ±1e308) cannot be scaled: draw nothing rather than NaN coordinates
+        if (!(isFinite(xmax - xmin) && isFinite(ymax - ymin))) { clear(container); return null; }
 
         var yt = log.y ? logTicks(ymin, ymax) : linTicks(ymin, ymax, yo.ticks || 5);
         var fy = axisFormat(yo, log.y, ymin, ymax, yo.ticks || 5);
@@ -326,7 +364,7 @@
             var color = s.color || 'var(--c' + ((i % 6) + 1) + ')';
             if (s.type === 'bars') {
                 s.bins.forEach(function (b) {
-                    var a = sx(b.x0), c = sx(b.x1), top = sy(Math.max(b.y, log.y ? ymin : 0));
+                    var a = pin(sx(b.x0)), c = pin(sx(b.x1)), top = pin(sy(Math.max(b.y, log.y ? ymin : 0)));
                     h('rect', { x: Math.min(a, c) + 0.5, y: Math.min(top, baseY), width: Math.max(0, Math.abs(c - a) - 1), height: Math.abs(baseY - top), fill: color, opacity: s.opacity || 0.55 }, gData);
                 });
                 return;
@@ -334,6 +372,7 @@
             if (s.type === 'band') {
                 var up = pathFrom(s.x, s.y, sx, sy, log);
                 var dn = pathFrom(s.x.slice().reverse(), s.y0.slice().reverse(), sx, sy, log).replace(/^M/, 'L');
+                if (!up || !dn) return;   // an edge with no drawable point: nothing to shade (and "L…Z" is not a valid path)
                 h('path', { d: up + dn + 'Z', class: 'area', fill: color, style: 'opacity:' + (s.opacity || 0.16) }, gData);
                 return;
             }
@@ -341,14 +380,14 @@
             if (s.fill && d) {
                 var first = null, last = null;   // the ends of the drawn curve (not a trailing gap)
                 for (var q = 0; q < s.x.length; q++) if (drawable(s.x[q], s.y[q], log)) { if (first === null) first = s.x[q]; last = s.x[q]; }
-                h('path', { d: d + 'L' + sx(last).toFixed(2) + ',' + baseY + 'L' + sx(first).toFixed(2) + ',' + baseY + 'Z', class: 'area', fill: color }, gData);
+                h('path', { d: d + 'L' + pin(sx(last)).toFixed(2) + ',' + baseY + 'L' + pin(sx(first)).toFixed(2) + ',' + baseY + 'Z', class: 'area', fill: color }, gData);
             }
             if (s.type !== 'points' || s.line) {
                 h('path', { d: d, class: 'series', stroke: color, 'stroke-dasharray': s.dash ? '6 5' : null, 'stroke-width': s.width || null }, gData);
             }
             if (s.type === 'points') {
                 for (var k = 0; k < s.x.length; k++) {
-                    if (!drawable(s.x[k], s.y[k], log)) continue;
+                    if (!drawable(s.x[k], s.y[k], log) || !(Math.abs(sx(s.x[k])) <= BIG && Math.abs(sy(s.y[k])) <= BIG)) continue;
                     h('circle', { cx: sx(s.x[k]), cy: sy(s.y[k]), r: s.r || 3.5, class: 'marker', fill: (s.colors && s.colors[k]) || color }, gData);
                 }
             }
@@ -516,10 +555,10 @@
                     var k = nearestIndex(orders[i], s.x, xv, sx, px);
                     if (k < 0 || !drawable(s.x[k], s.y[k], log)) { dots[i].setAttribute('visibility', 'hidden'); return; }   // a gap in the curve
                     hits.push({ series: s, x: s.x[k], y: s.y[k], i: k });
-                    dots[i].setAttribute('cx', sx(s.x[k])); dots[i].setAttribute('cy', sy(s.y[k]));
+                    dots[i].setAttribute('cx', pin(sx(s.x[k]))); dots[i].setAttribute('cy', pin(sy(s.y[k])));
                     dots[i].setAttribute('visibility', 'visible');
                 });
-                var hx = hits.length ? sx(hits[0].x) : px;
+                var hx = hits.length ? Math.max(-BIG, Math.min(BIG, sx(hits[0].x))) : px;
                 hl.setAttribute('x1', hx); hl.setAttribute('x2', hx); hl.setAttribute('visibility', 'visible');
                 readout.classList.remove('idle');
                 readout.textContent = o.hover.format ? o.hover.format(hits.length ? hits[0].x : xv, hits)

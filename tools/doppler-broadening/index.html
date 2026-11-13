@@ -391,7 +391,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const inst = isFinite(v.instr) ? v.instr : 0;
             const fL = natL + extraL, fG = Math.hypot(dlD, inst);                       // Lorentzian widths add linearly, Gaussian in quadrature
             const fV = 0.5346 * fL + Math.sqrt(0.2166 * fL * fL + fG * fG);
-            if (!(dlD > 0 && dnuD > 0 && isFinite(dlD) && isFinite(dnuD) && isFinite(fV))) throw Calc.fail('An input is too large or too small to compute. Check the values and units.');
+            // the widths and the wavelength are squared below: a value so small that its square underflows (a wavelength
+            // of 10⁻¹⁵⁰ nm, say) would give a wrong, zero, or infinite width, so it gets the same message as an overflow
+            const sq = x => x * x > 1e-300 && isFinite(x * x);
+            if (!(dlD > 0 && dnuD > 0 && isFinite(dlD) && isFinite(dnuD) && isFinite(fV) && sq(fG) && sq(v.wl) && isFinite(fL * fL) && (nat === 0 || natL > 0))) throw Calc.fail('An input is too large or too small to compute. Check the values and units.');
             const fVnum = voigtFwhm(fG, fL);
             const r = fL / fG;
             widths = { fG, fL, fV, inst };

@@ -351,7 +351,7 @@
                             <option value="custom">I’ll enter one</option>
                         </select>
                     </div>
-                    <div class="field">
+                    <div class="field" id="f-field" hidden>
                         <label for="f">Custom focal length</label>
                         <div class="input-unit"><input id="f" name="f" value="25" inputmode="decimal" data-positive data-label="focal length"><select data-dim="length" data-units="mm" data-default="mm"></select></div>
                     </div>
@@ -599,8 +599,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     $('iface').innerHTML = V.interfaces.map(i => '<option value="' + i.id + '"' + (i.id === 'gige' ? ' selected' : '') + '>' + i.name + ' · ~' + (i.mbps >= 1000 ? (i.mbps / 1000) + ' GB/s' : i.mbps + ' MB/s') + '</option>').join('');
     $('pixfmt').innerHTML = V.pixelFormats.map(p => '<option value="' + p.id + '">' + p.name + '</option>').join('');
-    const fInput = $('f');
-    const syncF = () => { fInput.disabled = $('fmode').value !== 'custom'; };
+    // the custom focal length shows only in the mode that uses it: Calc skips a hidden field, so a blank or invalid
+    // value left in it cannot block the automatic lens choice
+    const fField = $('f-field');
+    const syncF = () => { fField.hidden = $('fmode').value !== 'custom'; };
     $('fmode').addEventListener('change', syncF);
 
     const L = (x, sig) => fmt.si(x, 'm', sig || 3, { max: 0 });
@@ -609,6 +611,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const pickF = (fideal, wd) => STD.filter(x => x <= fideal * (1 + 1e-9) && x < wd).pop();
     const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
     const n1 = x => x.toFixed(1);
+    // Fewest significant figures, from `sig` up to 9, at which two compared values print differently: a check that fails
+    // by a hair then never shows the same number on both sides of its limit ("115 MB/s exceeds the roughly 115 MB/s")
+    const apart = (a, b, sig, f) => { while (sig < 9 && f(a, sig) === f(b, sig)) sig++; return sig; };
+    const an = t => (/^(8|11(\D|$)|18(\D|$))/.test(t) ? 'an ' : 'a ') + t;   // "an 8 mm", "an 80 µm", "an 18 mm", but "a 180 µm"
+    // the ideal-lens contrast as a percentage; just above the cutoff it is "< 0.01 %", not "3.6 × 10⁻⁴ %"
+    const mtfPct = x => x > 0 && Calc.roundSig(x * 100, 2) < 0.01 ? '< 0.01 %' : fmt.pct(x, 2);
 
     // Optics for one sensor; all lengths in metres
     function optics(s, v, fForced) {
@@ -752,32 +760,42 @@ document.addEventListener('DOMContentLoaded', () => {
             const blurPx = v.speed * v.exp / o.pobj;
             const rate = s.nx * s.ny * pf.bpp * v.fps / 1e6;               // MB/s
             const maxFps = iface.mbps * 1e6 / (s.nx * s.ny * pf.bpp);
-            const bwOK = rate <= iface.mbps;
+            const bwOK = rate <= iface.mbps * (1 + 1e-9);
+            // A check that fails by a hair gets more digits, so the two numbers it compares differ in print
+            const fovSig = covered ? 3 : Math.max(o.fovA < v.fovw * (1 - 1e-9) ? apart(o.fovA, v.fovw, 3, L) : 3, o.fovB < v.fovh * (1 - 1e-9) ? apart(o.fovB, v.fovh, 3, L) : 3);
+            const fSig = covered ? 3 : apart(o.fideal, o.f, 3, L);
+            const ppfSig = resOK ? 3 : apart(o.ppf, v.ppf, 3, fmt.num);
+            const nearNeed = v.wd - v.depth / 2;                           // the near end of the height variation
+            const dofSig = dofOK || !(o.dof < v.depth) ? 3 : apart(o.dof, v.depth, 3, L), nearSig = dofOK ? 3 : apart(o.near, nearNeed, 3, L);
+            const blurOK = blurPx <= 1 + 1e-9, blurWarn = blurPx <= 2 * (1 + 1e-9);
+            const blurSig = blurOK ? 2 : apart(blurPx, blurWarn ? 1 : 2, 2, fmt.num);
+            const rateSig = bwOK ? 3 : apart(rate, iface.mbps, 3, fmt.num), fpsSig = bwOK ? 3 : apart(maxFps, v.fps, 3, fmt.num);
             const persp = (v.fovw / 2) * v.depth / v.wd / o.pobj;          // edge size shift over the height range, px
 
             // checks
             const ck = [];
             ck.push(covered
                 ? item('ok', 'Field of view', 'Covers your ' + L(v.fovw) + ' × ' + L(v.fovh) + ' field with a ' + L(o.fovA) + ' × ' + L(o.fovB) + ' view.')
-                : item('bad', 'Field of view', 'Only ' + L(o.fovA) + ' × ' + L(o.fovB) + ' at this distance. Use a focal length of ' + L(o.fideal) + ' or shorter, or move the camera back.'));
+                : item('bad', 'Field of view', 'Only ' + L(o.fovA, fovSig) + ' × ' + L(o.fovB, fovSig) + ' at this distance. Use a focal length of ' + L(o.fideal, fSig) + ' or shorter, or move the camera back.'));
             ck.push(resOK
-                ? item('ok', 'Resolution', fmt.num(o.ppf, 3) + ' px across a ' + fmt.si(v.feat, 'm', 3) + ' feature (target ' + v.ppf + ').')
-                : item('bad', 'Resolution', 'Only ' + fmt.num(o.ppf, 3) + ' px across a ' + fmt.si(v.feat, 'm', 3) + ' feature (target ' + v.ppf + '). Use a sensor with more pixels or smaller pixels, a smaller field, or more cameras.'));
-            const farTxt = isFinite(o.far) ? L(o.far) : '∞';
+                ? item('ok', 'Resolution', fmt.num(o.ppf, 3) + ' px across ' + an(fmt.si(v.feat, 'm', 3)) + ' feature (target ' + v.ppf + ').')
+                : item('bad', 'Resolution', 'Only ' + fmt.num(o.ppf, ppfSig) + ' px across ' + an(fmt.si(v.feat, 'm', 3)) + ' feature (target ' + v.ppf + '). Use a sensor with more pixels or smaller pixels, a smaller field, or more cameras.'));
+            const farTxt = sig => isFinite(o.far) ? L(o.far, sig) : '∞';
             if (v.depth > 0) ck.push(dofOK
-                ? item('ok', 'Depth of field', (isFinite(o.dof) ? L(o.dof) : 'Unlimited') + ' at f/' + v.N + ' (in focus from ' + L(o.near) + ' to ' + farTxt + ') covers the ' + L(v.depth) + ' height variation.')
+                ? item('ok', 'Depth of field', (isFinite(o.dof) ? L(o.dof) : 'Unlimited') + ' at f/' + v.N + ' (in focus from ' + L(o.near) + ' to ' + farTxt(3) + ') covers the ' + L(v.depth) + ' height variation.')
                 : o.dof < v.depth
-                    ? item('bad', 'Depth of field', 'Only ' + L(o.dof) + ' at f/' + v.N + ' for a ' + L(v.depth) + ' height variation. Stop down, accept more blur, or reduce magnification.')
-                    : item('bad', 'Depth of field', L(o.dof) + ' at f/' + v.N + ', but it runs from ' + L(o.near) + ' to ' + farTxt + ', so the near end of the ' + L(v.depth) + ' height variation (' + L(v.wd - v.depth / 2) + ') is out of focus. Stop down, accept more blur, or reduce magnification.'));
+                    ? item('bad', 'Depth of field', 'Only ' + L(o.dof, dofSig) + ' at f/' + v.N + ' for ' + an(L(v.depth, dofSig)) + ' height variation. Stop down, accept more blur, or reduce magnification.')
+                    : item('bad', 'Depth of field', (isFinite(o.dof) ? L(o.dof) : 'Unlimited') + ' at f/' + v.N + ', but it runs from ' + L(o.near, nearSig) + ' to ' + farTxt(nearSig) + ', so the near end of the ' + L(v.depth) + ' height variation (' + L(nearNeed, nearSig) + ') is out of focus. Stop down, accept more blur, or reduce magnification.'));
             ck.push(rShown >= 2
-                ? item('ok', 'Optics vs. pixels', 'Sensor-limited: the ideal lens keeps ' + fmt.pct(mtf, 2) + ' contrast at the pixel Nyquist frequency.')
+                ? item('ok', 'Optics vs. pixels', 'Sensor-limited: the ideal lens keeps ' + mtfPct(mtf) + ' contrast at the pixel Nyquist frequency.')
                 : rShown >= 1
-                    ? item('warn', 'Optics vs. pixels', 'Balanced: only ' + fmt.pct(mtf, 2) + ' contrast at Nyquist even for a perfect lens. Open the aperture if depth of field allows.')
+                    ? item('warn', 'Optics vs. pixels', 'Balanced: only ' + mtfPct(mtf) + ' contrast at Nyquist even for a perfect lens. Open the aperture if depth of field allows.')
                     : item('bad', 'Optics vs. pixels', 'Diffraction-limited at f/' + fmt.num(Nw, 3) + ' working: the blur spans ' + fmt.num(airy / o.p, 2) + ' px. Open the aperture or use larger pixels.'));
             if (v.speed > 0) {
-                ck.push(blurPx <= 1
+                const tLim = o.pobj / v.speed, tSig = blurOK ? 2 : apart(tLim, v.exp, 2, (x, sig) => fmt.si(x, 's', sig));
+                ck.push(blurOK
                     ? item('ok', 'Motion blur', fmt.num(blurPx, 2) + ' px at ' + fmt.si(v.exp, 's', 3) + '.')
-                    : item(blurPx <= 2 ? 'warn' : 'bad', 'Motion blur', fmt.num(blurPx, 2) + ' px at ' + fmt.si(v.exp, 's', 3) + '. Keep exposure under ' + fmt.si(o.pobj / v.speed, 's', 2) + ' (use a strobe) for 1 px.'));
+                    : item(blurWarn ? 'warn' : 'bad', 'Motion blur', fmt.num(blurPx, blurSig) + ' px at ' + fmt.si(v.exp, 's', Math.max(3, tSig)) + '. Keep exposure under ' + fmt.si(tLim, 's', tSig) + ' (use a strobe) for 1 px.'));
                 if (s.shutter === 'rolling') ck.push(item('warn', 'Shutter', s.name + ' is a rolling-shutter sensor, which skews moving parts. Use a global-shutter sensor or a short strobe in a dark enclosure.'));
             }
             // an interline CCD exposes every pixel together, like a global shutter, unless it reads two fields in turn
@@ -785,8 +803,8 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (s.frameReadout) ck.push(item('warn', 'Shutter', s.name + ' is an interline CCD with frame readout: it reads a full frame as two interlaced fields, one after the other, so a full-resolution image needs a mechanical shutter or a strobe in a dark enclosure.'));
             ck.push(bwOK
                 ? item('ok', 'Bandwidth', fmt.num(rate, 3) + ' MB/s of about ' + iface.mbps + ' MB/s on ' + iface.name + ', so up to ' + fmt.num(maxFps, 3) + ' fps.')
-                : item('bad', 'Bandwidth', fmt.num(rate, 3) + ' MB/s exceeds the roughly ' + iface.mbps + ' MB/s of ' + iface.name + ', which allows at most ' + fmt.num(maxFps, 3) + ' fps. Use a faster interface, a region of interest, or fewer bits per pixel.'));
-            if (s.fps && v.fps > s.fps * (1 + 1e-9)) ck.push(item('bad', 'Frame rate', s.name + ' reaches ' + fmt.num(s.fps, 4) + ' fps at full resolution' + (s.fpsBits ? ' (' + s.fpsBits + '-bit)' : '') + ' according to its maker, below the ' + v.fps + ' fps needed. Use a region of interest (fewer rows), a faster sensor, or more cameras.'));
+                : item('bad', 'Bandwidth', fmt.num(rate, rateSig) + ' MB/s exceeds the roughly ' + iface.mbps + ' MB/s of ' + iface.name + ', which allows at most ' + fmt.num(maxFps, fpsSig) + ' fps. Use a faster interface, a region of interest, or fewer bits per pixel.'));
+            if (s.fps && v.fps > s.fps * (1 + 1e-9)) ck.push(item('bad', 'Frame rate', s.name + ' reaches ' + fmt.num(s.fps, apart(s.fps, v.fps, 4, fmt.num)) + ' fps at full resolution' + (s.fpsBits ? ' (' + s.fpsBits + '-bit)' : '') + ' according to its maker, below the ' + v.fps + ' fps needed. Use a region of interest (fewer rows), a faster sensor, or more cameras.'));
             const fp = V.formatPhrase(s), big = V.lensFormats[V.lensFormats.length - 1];
             const nominal = !lf.custom && parseFloat(n1(s.diag)) > lf.circle;   // lensFormatFor used its tolerance and the displayed diagonal exceeds the nominal circle (the maker designates the sensor by this format)
             ck.push(lf.custom
@@ -794,7 +812,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : item('ok', 'Lens format', nominal
                     ? 'Use a lens rated for ' + lf.name + ' (Ø ' + lf.circle + ' mm nominal; ' + lf.name + ' lenses cover this ' + n1(s.diag) + ' mm ' + (fp ? fp + ' ' : '') + 'sensor) or larger; ' + lf.mount + '.'
                     : 'Use a lens rated for ' + lf.name + ' (Ø ' + lf.circle + ' mm) or larger to cover the ' + n1(s.diag) + ' mm sensor diagonal; ' + lf.mount + '.'));
-            if (v.app === 'measure' && v.depth > 0 && persp > 0.5) ck.push(item('warn', 'Perspective', 'A ' + L(v.depth) + ' height change shifts edges at the field edge by ' + fmt.num(persp, 2) + ' px. A telecentric lens removes this error.'));
+            if (v.app === 'measure' && v.depth > 0 && persp > 0.5) ck.push(item('warn', 'Perspective', an(L(v.depth)).replace(/^a/, 'A') + ' height change shifts edges at the field edge by ' + fmt.num(persp, 2) + ' px. A telecentric lens removes this error.'));
             if (v.app === 'color') ck.push(s.color === 'mono'
                 ? item('bad', 'Color', s.name + ' is sold only in monochrome. Pick a sensor that comes in a color version.')
                 : item('warn', 'Color', 'Pick the color version of the camera. Its Bayer filter samples red and blue on every second row and column, so fine color detail is resolved at about half the pixel density.'));
@@ -807,7 +825,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const verdictText = bad ? bad + (bad > 1 ? ' problems' : ' problem') : (verdict.className.indexOf('warn') >= 0 ? 'Works, with notes' : 'Works');
             setChip(verdict.className, verdictText, false);
 
-            const fLabel = Math.round(o.f * 1e4) / 10 + ' mm';
+            const fLabel = fmt.num(o.f * 1e3, Math.max(4, fSig)) + ' mm';
             const limSig = clamp(Math.ceil(Math.log10(o.far / o.dof)) + 2, 4, 7) || 4;   // enough digits that a shallow depth of field still shows two distinct limits
             const used = 100 * v.fovw * v.fovh / (o.fovA * o.fovB);
             const lensFmt = lf.custom ? 'custom or large-format optics with an image circle of at least ' + n1(s.diag) + ' mm, ' + lf.mount : lf.name + ' or larger, ' + lf.mount;
@@ -821,13 +839,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // ranking table: filter, rank every match (cheap), then render the best TOP rows unless "show all" is on
             const fm = $('ft-maker').value, fs = $('ft-shutter').value, fc = $('ft-color').value, fz = SIZE[$('ft-size').value], srt = $('ft-sort').value, eol = $('ft-eol').checked;
-            const rows = V.sensors.filter(x => (eol || x.status !== 'EOL') && (!fm || x.maker === fm) &&
+            const pass = x => (!fm || x.maker === fm) &&
                 (!fs || (fs === 'still' ? x.allAtOnce : x.shutter === fs)) && (!fc || x.color === 'both' || x.color === fc) &&
-                (!fz || (FMT.get(x.id).idx >= fz[0] && FMT.get(x.id).idx <= fz[1]))).map(x => {
+                (!fz || (FMT.get(x.id).idx >= fz[0] && FMT.get(x.id).idx <= fz[1]));
+            const nEol = eol ? 0 : V.sensors.filter(x => x.status === 'EOL' && pass(x)).length;   // hidden only because they are discontinued
+            const rows = V.sensors.filter(x => (eol || x.status !== 'EOL') && pass(x)).map(x => {
                 const r = optics(x, v, null);
                 const mf = iface.mbps * 1e6 / (x.nx * x.ny * pf.bpp);
                 const sf = x.fps ? Math.min(mf, x.fps) : mf;   // the interface limit, or the maker's full-resolution figure if lower
-                const ok = r.f && r.ppf >= v.ppf * (1 - 1e-9) && (!(v.depth > 0) || (r.near <= v.wd - v.depth / 2 && r.far >= v.wd + v.depth / 2)) && sf >= v.fps;
+                const ok = r.f && r.ppf >= v.ppf * (1 - 1e-9) && (!(v.depth > 0) || (r.near <= v.wd - v.depth / 2 && r.far >= v.wd + v.depth / 2)) && sf >= v.fps * (1 - 1e-9);
                 const near = r.f && r.ppf >= 0.8 * v.ppf;
                 return { x, r, sf, ok, near, rank: ok ? 0 : near ? 1 : 2 };
             });
@@ -837,7 +857,9 @@ document.addEventListener('DOMContentLoaded', () => {
             orderNote();
             const shown = showAll ? rows : rows.slice(0, TOP);
             const stBadge = x => x.status === 'active' ? '<span class="st st-a">active</span>' : x.status === 'EOL' ? '<span class="st st-eol">EOL</span>' : '<span class="st st-u">status unknown</span>';
-            const table = !rows.length ? '<p class="hint">No sensor passes these filters. Clear a filter to see more.</p>' :
+            const table = !rows.length ? '<p class="hint">' + (nEol
+                ? 'No sensor passes these filters while discontinued sensors are hidden. Tick “Include discontinued (EOL) sensors” to see the ' + (nEol > 1 ? nEol + ' that do.' : 'one that does.')
+                : 'No sensor passes these filters. Clear a filter to see more.') + '</p>' :
                 '<table class="fit sticky-col" role="table" aria-labelledby="fit-h"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Sensor</th><th role="columnheader" scope="col">Fit</th>' +
                 ['shutter', 'array', 'pixel', 'lens', 'pobj', 'ppf', 'dof', 'fps', 'lf'].map(th).join('') + '<th role="columnheader" scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody role="rowgroup">' +
                 shown.map(({ x, r, sf, ok, near }) => {
@@ -868,23 +890,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 fovsvg: { html: fovSVG(o, v) },
                 pixsvg: { html: pixSVG(o) },
                 circsvg: { html: circSVG(s, lf) },
-                fovcap: L(o.fovA) + ' × ' + L(o.fovB) + (covered ? ' · ' + (used < 0.5 ? '< 1' : Math.round(used)) + '% used' : ' · too small'),
+                fovcap: L(o.fovA, fovSig) + ' × ' + L(o.fovB, fovSig) + (covered ? ' · ' + (used < 0.5 ? '< 1' : Math.round(used)) + '% used' : ' · too small'),
                 pixcap: fmt.num(o.ppf, 2) + ' px across · 1 px = ' + fmt.si(o.pobj, 'm', 3),
                 circcap: (lf.custom ? 'no standard format: needs Ø ≥ ' + n1(s.diag) + ' mm' : lf.name + ' lens, Ø ' + lf.circle + ' mm' + (nominal ? ' nominal' : '')) + ' · sensor Ø ' + n1(s.diag) + ' mm',
                 checks: { html: '<ul class="checks">' + ck.join('') + '</ul>' },
                 lens: fLabel + ' · f/' + v.N + (custom ? '' : ' (standard)'),
-                fov: L(o.fovA, 4) + ' × ' + L(o.fovB, 4),
+                fov: L(o.fovA, Math.max(4, fovSig)) + ' × ' + L(o.fovB, Math.max(4, fovSig)),
                 m: fmt.num(o.m, 4) + '×',
                 pobj: fmt.si(o.pobj, 'm', 4) + '/px',
-                ppfout: fmt.num(o.ppf, 3) + ' px',
+                ppfout: fmt.num(o.ppf, ppfSig) + ' px',
                 dof: isFinite(o.dof) ? L(o.dof) + '  (' + L(o.near, limSig) + ' to ' + L(o.far, limSig) + ')' : '∞',
                 nw: 'f/' + fmt.num(Nw, 3),
                 airy: fmt.si(airy, 'm', 3) + '  (' + fmt.num(airy / o.p, 3) + ' px)',
-                mtf: fmt.pct(mtf, 2),
-                mblur: v.speed > 0 ? fmt.num(blurPx, 3) + ' px  (' + fmt.si(v.speed * v.exp, 'm', 3) + ')' : 'stationary part',
-                rate: fmt.num(rate, 4) + ' MB/s',
-                maxfps: fmt.num(maxFps, 4) + ' fps',
-                fideal: L(o.fideal, 4),
+                mtf: mtfPct(mtf),
+                mblur: v.speed > 0 ? fmt.num(blurPx, Math.max(3, blurSig)) + ' px  (' + fmt.si(v.speed * v.exp, 'm', 3) + ')' : 'stationary part',
+                rate: fmt.num(rate, Math.max(4, rateSig)) + ' MB/s',
+                maxfps: fmt.num(maxFps, Math.max(4, fpsSig)) + ' fps',
+                fideal: L(o.fideal, Math.max(4, fSig)),
                 summary: { html: '<dl class="summary-dl">' +
                     '<dt>Sensor</dt><dd>' + esc(s.maker + ' ' + s.name) + ' · ' + esc(V.formatLabel(s)) + ' · ' + s.nx + ' × ' + s.ny + ' · ' + s.pitch + ' µm · ' + esc(V.shutterLabel(s)) + '</dd>' +
                     '<dt>Lens</dt><dd>' + fLabel + ', f/' + v.N + ', ' + (lf.custom ? 'custom or large-format optics with an image circle of at least ' + n1(s.diag) + ' mm' : esc(lf.name) + (/format/i.test(lf.name) ? '' : ' format') + ' or larger') + ', ' + esc(lf.mount) + '</dd>' +

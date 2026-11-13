@@ -526,8 +526,8 @@
         ['OmniVision', 'OmniPixel3-GS', [
             ['ov7251', 'OV7251', 640, 480, 3, 'GS', '1/7.5″', 'FSI', 'M', 120, 10, null, 'EOL', 'act', '@ovt/wp-content/uploads/2022/10/OV7251-PB-v2.0-WEB.pdf', 'OV07251-A35A-1G OV07251-G04A-1G OV07251-A35A-1J OV07251-A35A'],
             ['og0ve1b', 'OG0VE1B', 640, 480, 3.006, 'GS', '1/7.5″', 'FSI', 'M', 120, null, 2022, 'A', 'act', '@ovt/products/og0ve/'],
-            ['ov9281', 'OV9281', 1296, 816, 3, 'GS', '1/4″', 'FSI', 'M', 120, 10, 2017, 'A', 'act', '@ovt/products/ov9281/', 'OV09281-H64A'],
-            ['ov9282', 'OV9282', 1296, 816, 3, 'GS', '1/4″', 'FSI', 'M', 120, 10, 2017, 'A', 'act', '@ovt/products/ov9282/', 'OV09282-GA4A'],
+            ['ov9281', 'OV9281', 1280, 800, 3, 'GS', '1/4″', 'FSI', 'M', 120, 10, 2017, 'A', 'act', '@ovt/products/ov9281/', 'OV09281-H64A'],
+            ['ov9282', 'OV9282', 1280, 800, 3, 'GS', '1/4″', 'FSI', 'M', 120, 10, 2017, 'A', 'act', '@ovt/products/ov9282/', 'OV09282-GA4A'],
             ['og02b', 'OG02B', 1600, 1300, 3, 'GS', '1/2.9″', 'FSI', 'MC', 60, 10, 2018, 'A', 'act', '@ovt/products/og02b/', 'OG02B1B OG02B10'],
             ['ov2311', 'OV2311', 1600, 1300, 3, 'GS', '1/2.9″', 'FSI', 'M', 60, null, 2017, 'A', 'act', '@ovt/products/ov2311/', 'OV02311-E75Y-1C OV02311-E75Y-QC OV02311-E75Y-SC']
         ]],

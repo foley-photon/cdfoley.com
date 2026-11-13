@@ -222,7 +222,7 @@
                         <input type="radio" id="b-t" name="basis" value="tml" checked><label for="b-t">TML (NASA, ASTM E595)</label>
                         <input type="radio" id="b-r" name="basis" value="rml"><label for="b-r">RML = TML − WVR (ESA)</label>
                     </span>
-                    <p class="hint">NASA screens on TML ≤ 1.0&nbsp;% and CVCM ≤ 0.10&nbsp;%. ESA’s ECSS-Q-ST-70-02C subtracts the water the sample regains, and requires RML &lt; 1.0&nbsp;% and CVCM &lt; 0.10&nbsp;%. Where WVR was not measured (before mid-1975), RML falls back to TML.</p>
+                    <p class="hint">NASA screens on TML ≤ 1.0&nbsp;% and CVCM ≤ 0.10&nbsp;%. ESA’s ECSS-Q-ST-70-02C subtracts the water the sample regains, and requires RML &lt; 1.0&nbsp;% and CVCM &lt; 0.10&nbsp;%. Where a test lists no WVR (nearly all tests dated before 1974 and about half of those dated 1974), RML falls back to TML.</p>
                 </div>
                 <div class="field-row">
                     <div class="field">
@@ -565,8 +565,14 @@ document.addEventListener('DOMContentLoaded', () => {
         parts: w.split(/[-./]+/).map(x => x.replace(/[^a-z0-9]/g, '')).filter(Boolean) })).filter(x => x.t);
     // a short word (1–2 characters) has to start a word; a longer one may sit anywhere
     const hit = (hay, t) => t.length <= 2 ? hay.indexOf(' ' + t) !== -1 : hay.indexOf(t) !== -1;
-    // a hyphenated word matches written either way: joined ("ORING", "RTV566") or as its separate parts ("O RING")
-    const hitTerm = (hay, x) => hit(hay, x.t) || (x.parts.length > 1 && x.parts.every(p => hit(hay, p)));
+    // A hyphenated word is one name. It matches written joined ("ORING", "RTV566") or as its parts side by side
+    // ("O RING"), never as parts scattered over the row: every row has a word starting with G and many have one starting
+    // with 10, which is not "G-10". A joined form of only one or two characters ("A/B") has to be a whole word.
+    const hitTerm = (hay, x) => {
+        if (x.parts.length < 2) return hit(hay, x.t);
+        const end = x.t.length <= 2 ? ' ' : '';
+        return hay.indexOf(end + x.t + end) !== -1 || hay.indexOf(' ' + x.parts.join(' ') + end) !== -1;
+    };
     const rmlOf = r => r.wvr === null || r.tml === null ? r.tml : Math.round((r.tml - r.wvr) * 1000) / 1000;
     function verdict(r, o) {
         const m = o.rml ? rmlOf(r) : r.tml;
@@ -774,10 +780,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const glBadge = document.getElementById('gl-badge');
     let glLast = null;
+    // Magnitudes with no physical meaning overflow or underflow somewhere in the arithmetic and would show as ∞ or 0:
+    // every number entered has to lie between 10⁻³⁰ and 10³⁰ in SI units (zero is left to each field's own rule).
+    function checkRange(v) {
+        Object.keys(v).forEach(k => {
+            const x = v[k], el = typeof x === 'number' && document.getElementById('gl').querySelector('[name="' + k + '"]');
+            if (!el || !isFinite(x) || x === 0 || (x >= 1e-30 && x <= 1e30) || el.closest('[hidden]')) return;
+            const label = el.labels[0] && el.labels[0].cloneNode(true);
+            if (label) label.querySelectorAll('.sym').forEach(n => n.remove());
+            const what = el.dataset.label || (label ? label.textContent.trim().toLowerCase() : 'a value');
+            throw Calc.fail(what.charAt(0).toUpperCase() + what.slice(1) + ' is out of range.', k);
+        });
+    }
     const glCalc = Calc.create({
         form: '#gl', id: 'gl', outputs: '#gl-results',
         compute(v) {
             rows.forEach(syncRow);
+            checkRange(v);
             const used = [];
             rows.forEach(r => {
                 const k = r.i;
@@ -796,6 +815,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const Q = h => used.reduce((s, u) => s + Qi(u, h), 0);
             const P = h => pp + Q(h) / S;
             const Qt = Q(th), pt = P(th);
+            // every rate zero: there is no gas load to split between the surfaces or to plot
+            if (!(Qt > 0)) throw Calc.fail('Enter an outgassing rate above zero for at least one surface.', 'q' + used[0].k);
             const unit = v.$unit.pt || v.$unit.pb || 'mbar';
             const pFmt = pa => fmt.sci(Calc.fromSI('pressure', unit, pa), 3) + ' ' + unit;
             const qu = qUnitSel(rows[used[0].k - 1]).value || '';

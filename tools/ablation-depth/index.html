@@ -351,6 +351,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const D_UNIT = { 'µm': 1e-6, mm: 1e-3 };
     const fl = (F, u = 'J/cm²') => fmt.num(fromSI('fluence', u, F), 4) + ' ' + u;
     const E2 = Math.E * Math.E;
+    // A ratio rounded to 12 digits. Unit factors are not exact in binary, so a peak fluence equal to the threshold in another
+    // unit (0.035 J/cm² and 35 mJ/cm²) would otherwise be 1.0000000000000002 times it and give a depth of 10⁻²⁴ m.
+    const clean = x => parseFloat(x.toPrecision(12));
 
     /* ── Part 1: Liu fit ─────────────────────────────────────────────── */
     // Tabs, semicolons, or spaces between columns leave any comma inside its number. It is a decimal comma
@@ -365,12 +368,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const decComma = !fields.some(f => /\d\.\d/.test(f)) && fields.some(f => /^[-+]?(0?,\d+|\d*,(\d\d?|\d{4,}))$/.test(f));
         const amb = !decComma && !fields.some(f => /\d\.\d/.test(f)) && fields.find(f => /^[-+]?[1-9]\d{0,2},\d{3}$/.test(f));
         if (amb) throw Calc.fail('“' + amb + '” is ambiguous (crater data): enter ' + amb.replace(',', '') + ' or ' + amb.replace(',', '.') + '.', 'data');
+        // A period as thousands separator reads two ways as well: "1.000,5", or "1.000" in a table with decimal commas ("13,1").
+        const dots = fields.find(f => /^[-+]?\d{1,3}(\.\d{3})+,\d+$/.test(f))
+            || (fields.some(f => /^[-+]?\d*,(\d\d?|\d{4,})$/.test(f)) && fields.find(f => /^[-+]?[1-9]\d{0,2}(\.\d{3})+$/.test(f)));
+        if (dots) throw Calc.fail('“' + dots + '” is ambiguous (crater data): use a period as the decimal mark and no thousands separators (1000.5, not 1.000,5).', 'data');
         // Calc.parseNum refuses "1,500" as ambiguous, so thousands separators are removed here
         const num = f => Calc.parseNum(decComma ? f.replace(',', '.') : /^[-+]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(f) ? f.replace(/,/g, '') : f);
         const pts = [];
         lines.forEach((l, i) => {
             let nums = cols[i] ? cols[i].map(num).filter(Number.isFinite) : [];
-            if (nums.length < 2) nums = Calc.parseList(l);
+            if (nums.length < 2 && !decComma) nums = Calc.parseList(l);   // comma-separated values; never split a decimal comma
             if (nums.length >= 2) pts.push([nums[0], nums[1]]);
         });
         return pts;
@@ -481,7 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // A fractional N is rounded to whole pulses, and every pulse-N result uses the rounded count.
             const nTot = Math.max(1, Math.round(v.n));
             const fthN = v.fth * Math.pow(nTot, v.s - 1);
-            const r1 = v.f0 / v.fth, rN = v.f0 / fthN, l1 = Math.log(r1);
+            const r1 = clean(v.f0 / v.fth), rN = clean(v.f0 / fthN), l1 = Math.log(r1);
             const tot = depthAfter(nTot, v, l1);
             const rounded = nTot !== v.n ? 'N rounded to ' + nTot : '';
             const above = rN > 1;
@@ -514,7 +521,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         after(v) {
             const fthN = v.fth * Math.pow(Math.max(1, Math.round(v.n)), v.s - 1);
-            const rN = v.f0 / fthN;
+            const rN = clean(v.f0 / fthN);
             const xMax = Math.max(100, 2 * rN);
             const xs = Calc.math.logspace(1, xMax, 200);
             const g = x => Math.log(x) ** 2 / x / (4 / E2);               // η/η_max
@@ -530,7 +537,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             // total depth after each pulse 1…N
-            const nTot = Math.max(1, Math.round(v.n)), l1 = Math.log(v.f0 / v.fth), top = depthAfter(nTot, v, l1);
+            const nTot = Math.max(1, Math.round(v.n)), l1 = Math.log(clean(v.f0 / v.fth)), top = depthAfter(nTot, v, l1);
             if (nTot < 2) { emptyPlot('#dn-plot', 'Enter two or more pulses per spot to see the depth build up.'); return; }
             if (!(top > 0)) { emptyPlot('#dn-plot', 'No pulse is above its threshold, so there is no depth to plot.'); return; }
             const ks = nTot <= 200 ? Array.from({ length: nTot }, (_, i) => i + 1)

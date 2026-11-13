@@ -292,7 +292,7 @@
         <h2>Space focus and the Wiley–McLaren condition</h2>
         <p>An ion that starts farther from the exit grid (larger \(s_0\)) spends longer in the source but gains more energy, so it catches up with an ion that started ahead of it. The catch-up happens at the drift length where the arrival time does not change with \(s_0\) to first order, \(\partial t/\partial s_0 = 0\). The calculator finds it by differentiating the full relativistic \(t\) numerically; classically Wiley and McLaren’s result is</p>
         <div class="formula">\[ L_f = 2 s_0\, k_0^{3/2} \left( 1 - \frac{d}{s_0\,(k_0 + \sqrt{k_0})} \right), \qquad k_0 = \frac{K}{K_1} = \frac{s_0 E_s + d E_d}{s_0 E_s}. \]</div>
-        <p>With one field (\(d = 0\), \(k_0 = 1\)) the focus is at \(L_f = 2s_0\), only a centimeter or two from the source: the reason a single-field source cannot space-focus a tube of useful length. With two fields, raising \(V_E\) toward \(V_R\) weakens the source field, raises \(k_0\), and pushes the focus out to the detector. The calculator solves for that extractor voltage by bisection. The arrival spread for a start-position spread \(\Delta s\) is the full range of arrival times over the interval \(s_0 \pm \Delta s/2\), evaluated at 41 points.</p>
+        <p>With one field (\(d = 0\), \(k_0 = 1\)) the focus is at \(L_f = 2s_0\), only a centimeter or two from the source: the reason a single-field source cannot space-focus a tube of useful length. With two fields, raising \(V_E\) toward \(V_R\) weakens the source field, raises \(k_0\), and pushes the focus out to the detector. The calculator solves for that extractor voltage by bisection. The arrival spread for a start-position spread \(\Delta s\) is the full range of arrival times over the interval \(s_0 \pm \Delta s/2\), evaluated at 2001 points.</p>
         <p>An ion born with energy \(\varepsilon_0\) moving away from the detector is stopped and turned around by the source field. It passes its starting point with the same speed as an identical ion that started toward the detector, but later by the turn-around time</p>
         <div class="formula">\[ \Delta t_\text{ta} = \frac{2\sqrt{2 m \varepsilon_0}}{|q| E_s}. \]</div>
         <p>No static field arrangement removes it; delayed extraction and reflectrons reduce its effect.</p>
@@ -400,6 +400,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const t2 = g.VE > 0 ? (f2.p - f1.p) / (q * g.VE / g.d) : g.d / f1.v;   // no field in the second gap: it drifts
         return { t: t1 + t2 + g.L / f2.v, ts: t1 + t2, K: Kt, v: f2.v, p: f2.p };
     }
+    // relativistic minus classical flight time, term by term from ε = K/mc²: p_rel − p_cl = √(2mK)·(√(1 + ε/2) − 1) and
+    // 1/v_rel − 1/v_cl = ((1 + ε)/√(1 + ε/2) − 1)/√(2K/m). Subtracting the two times instead leaves only rounding
+    // noise once ε is below about 10⁻¹² (a megadalton ion at a few hundred volts).
+    function relExcess(g, s0) {
+        const q = g.q, m = g.m;
+        const dp = Kj => Math.sqrt(2 * m * Kj) * Math.expm1(0.5 * Math.log1p(Kj / (2 * m * c2)));
+        const dinv = Kj => Math.expm1(Math.log1p(Kj / (m * c2)) - 0.5 * Math.log1p(Kj / (2 * m * c2))) / Math.sqrt(2 * Kj / m);
+        if (g.mode === 'drift') return g.L * dinv(q * g.U);
+        if (g.mode === 'single') { const Es = g.Us / g.S, Kj = q * Es * s0; return dp(Kj) / (q * Es) + g.L * dinv(Kj); }
+        const Es = (g.VR - g.VE) / g.S, K1 = q * Es * s0, Kt = K1 + q * g.VE;
+        return dp(K1) / (q * Es) + (g.VE > 0 ? (dp(Kt) - dp(K1)) / (q * g.VE / g.d) : g.d * dinv(K1)) + g.L * dinv(Kt);
+    }
     // first-order space focus: the drift length where ∂t/∂s₀ = 0, from central differences of the source time and 1/v
     function focusLength(g) {
         const h = 1e-5 * g.s0;
@@ -432,6 +444,9 @@ document.addEventListener('DOMContentLoaded', () => {
         gSrc.hidden = gRes.hidden = mode === 'drift';
         focusPanel.hidden = mode === 'drift';
     }
+    // a click on a mode shows that mode's fields at once. compute() does the same, but it is not reached while a field
+    // is invalid, and a field of the mode being left must stop blocking as soon as it is hidden.
+    document.querySelectorAll('#calc input[name="mode"]').forEach(rb => rb.addEventListener('change', () => { if (rb.checked) showGroups(rb.value); }));
     let last = null;
 
     Calc.create({
@@ -450,15 +465,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const gH = Object.assign({}, g, { m: (v.m + 1) * K.u });
             const step = flight(gH, v.s0, true).t - r.t;
             note('t-note', 'For m/z = ' + fmt.num(v.m / zA, 6) + ' in this setup, t ∝ √(m/z): t = ' + fmt.num(r.t * 1e6 / Math.sqrt(v.m / zA), 5) + ' µs × √(m/z).');
-            const dRel = (r.t - rn.t) / rn.t;
-            note('tn-note', 'Relativistic minus classical: ' + fmtT(r.t - rn.t, 3) + ' (' + (Math.abs(dRel) < 1e-4 ? fmt.num(dRel * 1e6, 3) + ' ppm' : fmt.num(dRel * 100, 3) + ' %') + ').');
+            const dT = relExcess(g, v.s0), dRel = dT / rn.t;
+            note('tn-note', 'Relativistic minus classical: ' + fmtT(dT, 3) + ' (' + (Math.abs(dRel) < 1e-4 ? fmt.num(dRel * 1e6, 3) + ' ppm' : fmt.num(dRel * 100, 3) + ' %') + ').');
             note('v-note', 'β = v/c = ' + fmt.num(r.v / c, 4) + '; classically ' + fmt.num(rn.v / 1e3, 6) + ' km/s.');
             let Lf = null, VEf = null, dts = null, dta = null;
             if (v.mode !== 'drift') {
                 Lf = focusLength(g);
                 if (v.mode === 'wm' && Math.abs(Lf) < 1e-6 * v.d) Lf = 0;   // focus at the grid (V_E = 0 gives 2s₀ − d = 0); the rest is rounding noise
                 note('lf-note', v.mode === 'single' ? 'One field: Lf = 2s₀ classically, too short to reach a detector.'
-                    : Lf === 0 ? 'The space focus is at the extractor grid, not in the drift tube: raise the extractor voltage to move it out.'
+                    : Lf === 0 ? 'The space focus is at the last grid of the source, not in the drift tube: raise the extractor voltage to move it out.'
+                    : !(Lf > 0) ? 'No space focus in the drift tube at this extractor voltage: ions that start farther back have already overtaken those ahead of them at the last grid. Raise the extractor voltage to move the focus out to the detector.'
                     : 'Your drift length is ' + fmt.num(v.L / Lf, 4) + ' × Lf. ' + (Math.abs(v.L / Lf - 1) < 0.01 ? 'The detector sits at the space focus.' : 'Adjust the extractor voltage to move the focus to the detector.'));
                 if (v.mode === 'wm') {
                     VEf = focusVE(g);
@@ -469,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const a = v.s0 - v.ds / 2, b = v.s0 + v.ds / 2;
                     if (a <= 0 || b > v.S) throw Calc.fail('s₀ ± Δs/2 must stay inside the source gap (0 to S).', 'ds');
                     let lo = Infinity, hi = -Infinity;
-                    for (let i = 0; i <= 40; i++) { const t = flight(g, a + (b - a) * i / 40, true).t; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+                    for (let i = 0; i <= 2000; i++) { const t = flight(g, a + (b - a) * i / 2000, true).t; lo = Math.min(lo, t); hi = Math.max(hi, t); }
                     dts = hi - lo;
                 }
                 if (isFinite(v.e0) && v.e0 > 0) {

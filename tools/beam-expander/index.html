@@ -217,7 +217,7 @@
                     <div class="result"><span class="result-label">Suggested pinhole (≈ 1.5 × focus)</span><output class="result-value" data-out="pin">—</output><span class="result-note">Passes 98.9&nbsp;% of a TEM₀₀ beam, slightly tighter than the π/2 ≈ 1.57 to 2 times the focus diameter that vendors suggest (see <a href="#types">Galilean or Keplerian?</a> below).</span></div>
                     <div class="result"><span class="result-label">Focused spot without expander</span><output class="result-value" data-out="spot0">—</output></div>
                     <div class="result"><span class="result-label">Focused spot with expander</span><output class="result-value" data-out="spot1">—</output><span class="result-note" id="spotnote"></span></div>
-                    <div class="result"><span class="result-label">Rayleigh range at focus, with expander</span><output class="result-value" data-out="zrf">—</output><span class="result-note">The price of the smaller spot: the depth of focus shrinks by the magnification squared (to one-ninth with a 3× expander).</span></div>
+                    <div class="result"><span class="result-label">Rayleigh range at focus, with expander</span><output class="result-value" data-out="zrf">—</output><span class="result-note" id="zrfnote">The price of the smaller spot: the depth of focus shrinks by the magnification squared (to one-ninth with a 3× expander).</span></div>
                 </div>
             </div>
         </section>
@@ -301,6 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const { fmt, fail } = Calc;
     const typeBadge = document.getElementById('type');
     const m2note = document.getElementById('m2note'), spotnote = document.getElementById('spotnote');
+    const zrfnote = document.getElementById('zrfnote'), ZRF_NOTE = zrfnote.textContent;   // the note as written, for an expander
     const m2Field = document.getElementById('m2').closest('.field');
     const gL = document.getElementById('grp-lenses'), gD = document.getElementById('grp-design');
 
@@ -372,10 +373,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const zrf = hasF ? Math.PI * (spot1 / 2) ** 2 / (Math.max(m2eff, 1e-9) * v.wl) : NaN;
             // geometric convergence half-angle at the focusing lens; same 0.15 rad limit as the focused spot tool
             const thF = hasF ? Math.max(v.din, dout) / (2 * v.ff) : 0;
+            // inputs near the floating-point limits overflow or underflow a result: say so instead of showing ∞ or 0
+            const shown = [aM, 1 / aM, L, dout, thOut, m2eff, zrOut].concat(keplerian ? [1.5 * f1 * thIn] : [], hasF ? [spot0, spot1, zrf] : []);
+            if (!shown.every(x => x > 0 && isFinite(x))) throw fail('A result is out of range. Check the input values and units.');
             const ratio = fmt.num(aM >= 1 ? aM : 1 / aM, 3);
             spotnote.textContent = !hasF ? '' : (ratio === '1' ? 'Same size as' : ratio + (aM > 1 ? '× smaller than' : '× larger than')) + ' without the expander.' +
                 (thF > 0.15 ? ' Non-paraxial focusing' + (thF < 1 ? ' (convergence half-angle ' + fmt.si(thF, 'rad', 3) + ')' : '') +
                 '. Treat the focused spot sizes and Rayleigh range as optimistic estimates.' : '');
+            // the depth of focus follows the spot: shorter behind an expander, longer behind a reducer
+            zrfnote.textContent = ratio === '1' ? 'At |M| = 1 the telescope changes neither the spot nor the depth of focus.'
+                : aM > 1 ? ZRF_NOTE : 'A reducer makes the spot larger, and the depth of focus grows by 1/|M|² (nine times longer at |M| = 1/3).';
 
             return {
                 mag: fmt.num(aM, 4) + '×  ' + (M > 0 ? '(upright)' : '(inverted)'),
@@ -392,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 zrf: hasF ? fmt.si(zrf, 'm', 4) : null
             };
         },
-        onError() { typeBadge.textContent = ''; typeBadge.className = ''; m2note.textContent = ''; spotnote.textContent = ''; syncLine(); }
+        onError() { typeBadge.textContent = ''; typeBadge.className = ''; m2note.textContent = ''; spotnote.textContent = ''; zrfnote.textContent = ZRF_NOTE; syncLine(); }
     });
 
     // keep field visibility in sync with the mode even when compute fails, and clear unparseable

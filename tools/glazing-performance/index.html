@@ -468,10 +468,21 @@ document.addEventListener('DOMContentLoaded', () => {
     try { imports = JSON.parse(localStorage.getItem('glz-imports') || '[]'); } catch (e) { imports = []; }
     const saveImports = () => { try { localStorage.setItem('glz-imports', JSON.stringify(imports)); } catch (e) { /* ignore */ } };
 
-    function glassOptions(sel) {
+    // A link can name an imported product that this browser does not hold. Its pane keeps that choice as a placeholder,
+    // so that the calculation stops and says so; without it the pane would show clear glass and other numbers than the sender's.
+    const linked = {};
+    try {
+        new URLSearchParams(location.hash.replace(/^#/, '')).forEach((val, key) => {
+            const m = /^glz\.(p[123]g)$/.exec(key);
+            if (m && val.indexOf('imp:') === 0 && !imports.some(p => 'imp:' + p.id === val)) linked[m[1]] = val;
+        });
+    } catch (e) { /* ignore */ }
+
+    function glassOptions(sel, lost) {
         return '<option value="clear"' + (sel === 'clear' ? ' selected' : '') + '>Clear float (generic)</option>' +
             '<option value="lowiron"' + (sel === 'lowiron' ? ' selected' : '') + '>Low-iron (generic)</option>' +
-            imports.map(p => '<option value="imp:' + p.id + '"' + (sel === 'imp:' + p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('');
+            imports.map(p => '<option value="imp:' + p.id + '"' + (sel === 'imp:' + p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') +
+            (lost ? '<option value="' + esc(lost) + '" data-lost' + (sel === lost ? ' selected' : '') + '>Imported product, not in this browser</option>' : '');
     }
     const coatOptions = '<option value="none">None</option>' + Object.keys(E.COATINGS).map(k => '<option value="' + k + '">' + E.COATINGS[k].label.replace(/ low-e$/, '') + ' (ε ≈ ' + E.COATINGS[k].eps + ')</option>').join('');
     const fillOptions = Object.keys(E.FILLS).map(k => '<option value="' + k + '">' + E.FILLS[k].label + '</option>').join('');
@@ -481,6 +492,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // BASE is the default state in full; a preset is BASE plus its own changes.
     let html = '';
     const hid = h => h ? ' hidden' : '';
+    // the note under pane 1, for a generic pane and for an imported product
+    const SIDE_HINT = ['The coated side sets the surface number: on this pane, facing indoors is #2. Choose an imported product in the Glass list to use its measured spectra.',
+        'Facing outdoors is the product as measured: a coating on its back face is then on #2. Facing indoors turns the product around, and that coating is on #1.'];
     const BASE = { np: '2', H: '1', H_u: 'm' };
     const DEF = [
         { g: 'clear', t: 6, c: 'double', s: 'back' },
@@ -491,14 +505,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const d = DEF[i - 1];
         Object.assign(BASE, { ['p' + i + 'g']: d.g, ['p' + i + 't']: String(d.t), ['p' + i + 'c']: d.c, ['p' + i + 's']: d.s, ['p' + i + 'e']: '' });
         html += '<div class="gl-card" data-pane="' + i + '"' + hid(i > 2) + '><h3><span>Pane ' + i + (i === 1 ? ' (outdoors)' : '') + '</span><span data-out="p' + i + 'surf"></span></h3>' +
-            '<div class="field"><label for="p' + i + 'g">Glass</label><select id="p' + i + 'g" name="p' + i + 'g" class="input">' + glassOptions(d.g) + '</select></div>' +
+            '<div class="field"><label for="p' + i + 'g">Glass</label><select id="p' + i + 'g" name="p' + i + 'g" class="input">' + glassOptions(d.g, linked['p' + i + 'g']) + '</select></div>' +
             '<div class="field-row">' +
               '<div class="field" data-gen="' + i + '"><label for="p' + i + 't">Thickness</label><select id="p' + i + 't" name="p' + i + 't" class="input">' + THICK.map(t => '<option value="' + t + '"' + (t === d.t ? ' selected' : '') + '>' + t + ' mm</option>').join('') + '</select></div>' +
               '<div class="field" data-gen="' + i + '"><label for="p' + i + 'c">Low-e coating</label><select id="p' + i + 'c" name="p' + i + 'c" class="input">' + coatOptions.replace('value="' + d.c + '"', 'value="' + d.c + '" selected') + '</select></div>' +
               '<div class="field" data-side="' + i + '"' + hid(d.c === 'none') + '><label for="p' + i + 's">Coated side</label><select id="p' + i + 's" name="p' + i + 's" class="input"><option value="front"' + (d.s === 'front' ? ' selected' : '') + '>Faces outdoors</option><option value="back"' + (d.s === 'back' ? ' selected' : '') + '>Faces indoors</option></select></div>' +
               '<div class="field" data-emis="' + i + '"' + hid(d.c === 'none') + '><label for="p' + i + 'e">Emissivity <span class="sym">optional</span></label><input id="p' + i + 'e" name="p' + i + 'e" class="input" value="" inputmode="decimal" data-optional data-positive data-max="1" data-label="coating emissivity"' + (d.c === 'none' ? '' : ' placeholder="' + E.COATINGS[d.c].eps + '"') + '></div>' +
             '</div>' +
-            (i === 1 ? '<p class="hint" style="margin:-.2rem 0 .8rem">The coated side sets the surface number: on this pane, facing indoors is #2. Choose an imported product in the Glass list to use its measured spectra.</p>' +
+            (i === 1 ? '<p class="hint" data-sidehint style="margin:-.2rem 0 .8rem">' + SIDE_HINT[0] + '</p>' +
                 '<p class="hint" data-emis="' + i + '" style="margin:-.2rem 0 .8rem">Leave Emissivity blank to use the generic value shown in the field, or enter the hemispherical emissivity of your own coating, for example from the <a href="/tools/low-e-sheet-resistance/">sheet resistance calculator</a>. It changes the heat transfer; the spectra stay those of the chosen coating family.</p>' : '') +
             '</div>';
         if (i < 3) {
@@ -527,6 +541,8 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 1; i <= 3; i++) {
             hide(document.querySelector('[data-pane="' + i + '"]'), i > np);
             const isImp = $('p' + i + 'g').value.indexOf('imp:') === 0, c = $('p' + i + 'c').value;
+            $('p' + i + 'g').dataset.imp = isImp ? '1' : '';   // what this pane held at the last layout, for glassChanged()
+            if (i === 1) { const h = document.querySelector('[data-sidehint]'), t = SIDE_HINT[isImp ? 1 : 0]; if (h.textContent !== t) h.textContent = t; }
             all('[data-gen="' + i + '"]').forEach(el => hide(el, isImp));
             // the side choice orients a coating or an imported product; an uncoated generic pane has none
             hide(document.querySelector('[data-side="' + i + '"]'), !isImp && c === 'none');
@@ -544,6 +560,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return changed;
     }
+
+    // A pane that the visitor changes to an imported product starts as measured, with its front face outdoors (not
+    // flipped, as LBNL WINDOW starts a layer), which leaves a coating on the product's back face on #2 of pane 1.
+    // The coated side chosen for the generic pane comes back with the generic glass. A link, a preset, and Reset set
+    // the side themselves and do not come through here.
+    const genSide = {};
+    function glassChanged(i) {
+        const g = $('p' + i + 'g'), s = $('p' + i + 's'), isImp = g.value.indexOf('imp:') === 0, wasImp = g.dataset.imp === '1';
+        if (isImp && !wasImp) { genSide[i] = s.value; s.value = 'front'; }
+        else if (!isImp && wasImp && genSide[i]) { s.value = genSide[i]; genSide[i] = ''; }
+        g.dataset.imp = isImp ? '1' : '';
+    }
+    ['input', 'change'].forEach(type => $('stack').addEventListener(type, ev => {
+        const m = /^p([123])g$/.exec(ev.target.name || '');
+        if (m) glassChanged(+m[1]);
+    }));
 
     // ── Cross-section drawing, laid out at the width of its box so that the labels keep their font size ──
     let lastX = null;
@@ -675,7 +707,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let layer;
                 if (isImp) {
                     const p = imports.find(q => 'imp:' + q.id === gsel);
-                    if (!p) throw Calc.fail('Imported product for pane ' + i + ' is not in this browser. Load it below or choose another glass.', 'p' + i + 'g');
+                    if (!p) throw Calc.fail('The imported product for pane ' + i + ' is not in this browser. Load it below and choose it in this pane’s Glass list, or choose another glass.', 'p' + i + 'g');
                     layer = E.imported(p, side === 'back');
                     coat.push(layer.ef < 0.5, layer.eb < 0.5);
                     uvStart = Math.max(uvStart, p.wl[0]);
@@ -695,6 +727,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
             const r = E.evaluate(layers, gaps, v.H, { solar: S891.solarE891 });
+            // dimensions far outside any glazing overflow the heat balance: stop with a message, and show no NaN
+            if (!(r.U > 0) || ![r.U, r.SHGC, r.winter.hin].concat(r.winter.temps, r.winter.gapH, r.summer.temps).every(isFinite)) {
+                throw Calc.fail('These dimensions are out of range: the heat balance has no solution. Check the glazing height' + (np > 1 ? ', the gap widths, and the pillar sizes.' : '.'));
+            }
             last = r;
             for (let k = 0; k < 2; k++) {
                 const el = document.querySelector('[data-gapwarn="' + (k + 1) + '"]');
@@ -854,7 +890,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return { p, assumed, notes };
     }
     function refreshSelects() {
-        for (let i = 1; i <= 3; i++) { const sel = $('p' + i + 'g'), cur = sel.value; sel.innerHTML = glassOptions(cur); if (sel.value !== cur) sel.value = 'clear'; }
+        for (let i = 1; i <= 3; i++) {
+            const sel = $('p' + i + 'g'), cur = sel.value, lost = sel.querySelector('option[data-lost]');
+            sel.innerHTML = glassOptions(cur, lost && lost.selected ? cur : '');   // a placeholder stays only while it is the choice
+            if (sel.value !== cur) { sel.value = 'clear'; glassChanged(i); }
+        }
         $('imp-list').innerHTML = imports.map(p => '<li><span><b>' + esc(p.name) + '</b> · ε ' + p.ef + ' / ' + p.eb + ' · ' + p.wl.length + ' points</span><button type="button" class="btn btn-ghost btn-sm" data-del="' + p.id + '">Remove</button></li>').join('');
     }
     function addText(text, fname) {
@@ -874,7 +914,7 @@ document.addEventListener('DOMContentLoaded', () => {
         imports =imports.filter(p => p.id !== b.dataset.del); saveImports(); refreshSelects(); calc.run();
     });
     refreshSelects();
-    if (imports.length) $('imp-fold').open = true;
+    if (imports.length || Object.keys(linked).length) $('imp-fold').open = true;
     // folded sections (details.fold): open the one holding the targeted anchor, and print them all expanded
     const openTarget = () => {
         let t = null;

@@ -445,8 +445,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function runRules(x, cl, ucl, lcl, opts) {
         const hits = { r1: [], r2: [], r3: [], r4: [], tr: [] };
         const s = (ucl - cl) / 3;
-        const z = x.map(v => (v - cl) / s);
-        x.forEach((v, i) => { if (v > ucl || v < lcl) hits.r1.push(i); });
+        // Distances from the center line in units of σ. A point that sits on a zone line, a limit, or the center line (a
+        // reading of exactly μ₀ + 2σ₀, a subgroup mean equal to μ₀) is not beyond it, and rounding error in the last
+        // digits must not decide otherwise: a distance within that error of a whole number of σ is that whole number.
+        const eps = Math.max(1e-9, 1e-14 * Math.abs(cl) / s);
+        const z = x.map(v => { const q = (v - cl) / s, r = Math.round(q); return Math.abs(q - r) <= eps ? r : q; });
+        z.forEach((q, i) => { if (q > 3 || q < -3) hits.r1.push(i); });
         if (opts.zones && s > 0) {
             for (let i = 0; i < x.length; i++) {
                 for (const sg of [1, -1]) {
@@ -459,7 +463,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (opts.trend) {
             for (let i = 5; i < x.length; i++) {
                 let up = true, dn = true;
-                for (let k = i - 4; k <= i; k++) { if (!(x[k] > x[k - 1])) up = false; if (!(x[k] < x[k - 1])) dn = false; }
+                // two points that differ only by rounding error (equal subgroup means from different values) are a tie
+                for (let k = i - 4; k <= i; k++) { const d = (x[k] - x[k - 1]) / s; if (!(d > eps)) up = false; if (!(d < -eps)) dn = false; }
                 if (up || dn) hits.tr.push(i);
             }
         }
@@ -521,7 +526,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const exclBox = document.getElementById('excl-box');
     function parseExcl(text, count, what) {
         const out = new Set();
-        text.split(/[\s,;]+/).filter(Boolean).forEach(tok => {
+        text.replace(/\s*([-–−])\s*/g, '$1').split(/[\s,;]+/).filter(Boolean).forEach(tok => {   // "18 - 25" reads as 18-25
             const m = /^(\d+)(?:\s*[-–−]\s*(\d+))?$/.exec(tok);
             if (!m) throw Calc.fail('“' + tok + '” is not a ' + what + ' number or range. Enter numbers such as 3, 7 or ranges such as 18-25.', 'excl');
             const a = +m[1], b = m[2] === undefined ? a : +m[2];
@@ -545,7 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // the numbers in the field, read leniently (for the chips, which must work even while the field shows an error)
     function exclNow() {
         const out = new Set();
-        exclField.value.split(/[\s,;]+/).forEach(tok => {
+        exclField.value.replace(/\s*([-–−])\s*/g, '$1').split(/[\s,;]+/).forEach(tok => {
             const m = /^(\d+)(?:[-–−](\d+))?$/.exec(tok);
             if (!m) return;
             const a = +m[1], b = m[2] === undefined ? a : Math.min(+m[2], a + 5000);
@@ -728,6 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (body.filter(m => m === n).length > body.length / 2) notes.push('Not every line has ' + n + ' values, so some subgroups span two lines. Check for a missing or extra value.');
                 if (type === 'xr' && n > 10) notes.push('For subgroups larger than about 10, an X̄–S chart uses the data more efficiently.');
             }
+            if (![L.cl, L.ucl, L.lcl, D.cl, D.ucl].every(isFinite)) throw Calc.fail('The values are too large to process. Rescale them (for example, enter them in a larger unit).', 'data');
             if (!(L.ucl > L.cl)) throw Calc.fail(ind ? 'All values are identical, so the average moving range is zero and control limits cannot be estimated.' : 'The data show no variation within subgroups, so control limits cannot be estimated.', 'data');
 
             const hits = runRules(loc, L.cl, L.ucl, L.lcl, { zones: v.zones, trend: v.trend });

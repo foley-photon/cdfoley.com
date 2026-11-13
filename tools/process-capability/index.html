@@ -648,10 +648,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // two decimals; a value that rounds to zero shows as 0.00, not −0.00
     const idx = x => {
         if (x === null || !isFinite(x)) return null;
+        if (Math.abs(x) >= 1e21) return fmt.num(x, 3);   // toFixed writes 1e21 and above as a raw "2.59e+29"
         const s = Math.abs(x).toFixed(2);
         return (x < 0 && s !== '0.00' ? '−' : '') + s;
     };
-    const ppm = x => x < 1e-3 ? (x === 0 ? '0' : '< 0.001') : fmt.num(x, 3);
+    // three significant figures, written out up to a million (235000, not 2.35 × 10⁵)
+    const ppm = x => x < 1e-3 ? (x === 0 ? '0' : '< 0.001') : Calc.roundSig(x, 3) >= 1e5 ? fmt.plain(x, 3) : fmt.num(x, 3);
 
     // expected PPM below LSL / above USL for a normal model
     function tails(mu, s, lsl, usl) {
@@ -761,7 +763,11 @@ document.addEventListener('DOMContentLoaded', () => {
         res.advice = a;
 
         const q = x => fmt.num(x, 4);
-        const quant = 'Fitted quantiles: 0.135 % at ' + q(c.x0) + ', 50 % at ' + q(c.x50) + ', 99.865 % at ' + q(c.x99) + ', in the unit of the data.';
+        // the quantiles get the figures that tell them apart on a characteristic far from zero (124.952, 125, 125.048): at least
+        // 4, and enough to resolve a hundredth of the fitted spread. A Box–Cox model with λ < 0 can have no finite upper point.
+        const sigQ = Math.ceil(Math.log10(3 * c.x50 / (c.x50 - c.x0))) + 2, qq = x => fmt.num(x, Math.min(12, Math.max(4, sigQ || 0)));
+        const quant = 'Fitted quantiles: 0.135 % at ' + qq(c.x0) + ', 50 % at ' + qq(c.x50) + (isFinite(c.x99) ? ', 99.865 % at ' + qq(c.x99) + ', in the unit of the data.'
+            : ', in the unit of the data. With this λ the fitted model has no finite 99.865 % point.');
         const lamEdge = x => isFinite(x) ? idx(x) : x < 0 ? 'below −12' : 'above 12';
         const in0 = M.lo <= 0 && M.hi >= 0, in1 = M.lo <= 1 && M.hi >= 1;
         // four significant figures show the transformed mean, σ, and limits apart only while σ is not tiny beside them
@@ -881,7 +887,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 const out = data.filter(x => (isFinite(lsl) && x < lsl) || (isFinite(usl) && x > usl)).length;
                 obs = out / N * 1e6;
-                obsNote = out + ' of ' + N + ' values outside the specification; at this sample size each value counts as ' + fmt.num(1e6 / N, 3) + ' PPM';
+                obsNote = out + ' of ' + N + ' values outside the specification; at this sample size each value counts as ' + ppm(1e6 / N) + ' PPM';
                 if (N >= 8) ad = andersonDarling(data, mu, so);
             } else {
                 mu = v.mu; sw = v.sw; so = isFinite(v.so) ? v.so : v.sw; N = v.n;
@@ -895,6 +901,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!(sw > 0) || !(so > 0)) throw Calc.fail('The data show no variation, so capability indices are undefined.', 'data');
 
             const W = indices(mu, sw, lsl, usl), O = indices(mu, so, lsl, usl);
+            // limits, mean, and σ too many orders of magnitude apart to give an index or a chart (a limit of 1e308, a σ of 1e-320)
+            const ends = [mu - 4 * Math.max(sw, so), mu + 4 * Math.max(sw, so), lsl, usl, T].filter(x => !isNaN(x));
+            if (!isFinite(W.k) || !isFinite(O.k) || !isFinite(Math.max(...ends) - Math.min(...ends)))
+                throw Calc.fail('These values are out of range: the limits, the mean, and σ are too many orders of magnitude apart.', isFinite(usl) ? 'usl' : 'lsl');
             const tw = tails(mu, sw, lsl, usl), to = tails(mu, so, lsl, usl);
             // Cpm = min(USL − T, T − LSL) / (3τ), which is (USL − LSL) / (6τ) for a centered target; a missing limit drops out
             const cpm = isFinite(T) ? Math.min(isFinite(usl) ? usl - T : Infinity, isFinite(lsl) ? T - lsl : Infinity) / (3 * Math.sqrt(so * so + (mu - T) ** 2)) : null;
@@ -915,7 +925,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // value as displayed, so an index shown as 1.33 never gets the "Marginal" badge
             const byModel = nn.show && !!nn.advice.report, judged = byModel ? nn.k : W.k;
             const shown = idx(judged);
-            const c = shown === null ? judged : parseFloat(shown.replace('−', '-'));
+            const c = shown === null || Math.abs(judged) >= 1e21 ? judged : parseFloat(shown.replace('−', '-'));   // from 1e21 up idx writes "2.59 × 10²⁹"
             const name = byModel ? 'Ppk' : 'Cpk', tag = byModel ? ' · ' + NN_NAME[nn.kind] : '';
             // the normality test rejects the data and no model's value is named: the normal Cpk is not one to grade
             if (nn.fails && !byModel) { badge.textContent = 'Not normal: see the note'; badge.className = 'badge badge-warn'; }
@@ -924,12 +934,13 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (c >= 1.0) { badge.textContent = byModel ? 'Marginal' + tag : 'Marginal (1.00–1.33)'; badge.className = 'badge badge-warn'; }
             else { badge.textContent = byModel ? 'Not capable' + tag : 'Not capable (< 1.00)'; badge.className = 'badge badge-bad'; }
 
-            last = { raw, data, mu, sw, so, N, lsl, usl, T, nn: nn.show ? nn : null };
+            // enough significant figures to resolve about σ within / 100 (at least 5), so an offset from target shows; the
+            // charts' hover readouts use the same figures, so a value of 124.984 is not read back as 124.98
+            const sigMu = isFinite(sw) && sw > 0 ? Math.min(12, Math.max(5, Math.ceil(Math.log10(Math.abs(mu) / sw)) + 2)) : 5;
+            last = { raw, data, mu, sw, so, N, lsl, usl, T, nn: nn.show ? nn : null, sigX: sigMu };
             const nnOut = {};
             NN_KEYS.forEach(k => { nnOut[k] = k in nn.out ? nn.out[k] : null; });
             const split = t => (isFinite(lsl) ? ppm(t.below) + ' below LSL' : '') + (isFinite(lsl) && isFinite(usl) ? ' · ' : '') + (isFinite(usl) ? ppm(t.above) + ' above USL' : '');
-            // enough significant figures to resolve about σ within / 100 (at least 5), so an offset from target shows
-            const sigMu = isFinite(sw) && sw > 0 ? Math.min(12, Math.max(5, Math.ceil(Math.log10(Math.abs(mu) / sw)) + 2)) : 5;
             return Object.assign(nnOut, {
                 cpk: idx(W.k),
                 cp: W.potential === null ? null : idx(W.potential),
@@ -1007,7 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ariaLabel: (model ? 'Histogram of the ' + s.data.length + ' measurements with the fitted ' + NN_NAME[nn.kind] + ' model (solid) and the normal curve for σ overall (dashed), against '
                     : (s.raw ? 'Histogram of the ' + s.data.length + ' measurements with normal curves' : 'Normal curves') + ' for σ within (solid) and σ overall (dashed), against ') + limits + (isFinite(s.T) ? ' and target ' + fmt.num(s.T, 6) : '') +
                     '. Shaded areas beyond the limits show the expected fraction out of specification.',
-                hover: { format: (x, hits) => 'x = ' + fmt.num(x, 5) + hits.map(h => ' · ' + h.series.label + ': ' + fmt.num(h.y, 3)).join('') }
+                hover: { format: (x, hits) => 'x = ' + fmt.num(x, s.sigX) + hits.map(h => ' · ' + h.series.label + ': ' + fmt.num(h.y, 3)).join('') }
             });
 
             // normal probability plot of the raw data: Filliben's order-statistic medians (NIST e-Handbook 1.3.3.21)
@@ -1042,8 +1053,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 hover: {
                     format: (x, hits) => {
                         const h = hits.find(t => t.series.type === 'points');
-                        if (!h) return 'x = ' + fmt.num(x, 5);
-                        return 'x = ' + fmt.num(h.x, 5) + ' · plotted at ' + fmt.num(normCdf(h.y) * 100, 3) + ' % · normal fit: ' + fmt.num(normCdf((h.x - s.mu) / s.so) * 100, 3) + ' %'
+                        if (!h) return 'x = ' + fmt.num(x, s.sigX);
+                        return 'x = ' + fmt.num(h.x, s.sigX) + ' · plotted at ' + fmt.num(normCdf(h.y) * 100, 3) + ' % · normal fit: ' + fmt.num(normCdf((h.x - s.mu) / s.so) * 100, 3) + ' %'
                             + (model ? ' · ' + NN_NAME[nn.kind] + ' fit: ' + fmt.num(model.cdf(h.x) * 100, 3) + ' %' : '');
                     }
                 }

@@ -96,6 +96,10 @@
         return REGIONS[REGIONS.length - 1][broad ? 2 : 1];
     }
 
+    // A factor below 1 that is the double nearest the reciprocal of a whole number (1e-6 = 1/10⁶, 1/60) is applied by
+    // dividing by that number: 1e-6 itself is not exact in binary, so 30 × 1e-6 gives 2.9999999999999997e-5 where 30 / 1e6
+    // gives 3e-5, the double nearest 30 µm. Other factors (0.0254, 1.602176634e-13) multiply as before.
+    function recip(f) { var r = Math.round(1 / f); return f < 1 && r <= 1e15 && f === 1 / r ? r : 0; }
     function toSI(dim, unit, x) {
         if (dim === 'temperature') {
             if (unit === '°C') return x + 273.15;
@@ -104,7 +108,8 @@
         }
         var f = UNITS[dim] && UNITS[dim][unit];
         if (f === undefined) throw new Error('Unknown unit ' + unit + ' for ' + dim);
-        return x * f;
+        var r = recip(f);
+        return r ? x / r : x * f;
     }
     function fromSI(dim, unit, x) {
         if (dim === 'temperature') {
@@ -112,7 +117,8 @@
             if (unit === '°F') return (x - 273.15) * 9 / 5 + 32;
             return x;
         }
-        return x / UNITS[dim][unit];
+        var f = UNITS[dim][unit], r = recip(f);
+        return r ? x * r : x / f;
     }
 
     /* ── Number parsing & formatting ────────────────────────────────────── */
@@ -141,6 +147,11 @@
         s = s.replace(/E/g, 'e');
         if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(s)) return NaN;
         return parseFloat(s);
+    }
+    // significant figures of a typed number ("0.00450" → 3, "1.2e5" → 2, "320" → 3), or 0 when it is not one
+    function sigFigs(s) {
+        var m = normNum(s === null || s === undefined ? '' : s).replace(/^[-+]/, '').replace(/[eE].*$/, '').replace(/[.,]/g, '').replace(/^0+/, '');
+        return /^\d+$/.test(m) ? m.length : 0;
     }
     // the readings of an ambiguous comma, for error messages: "1,064" → "1064 or 1.064 (decimal comma: 1,0640)",
     // since a decimal keypad in a comma locale has no "." key (otherwise null)
@@ -415,7 +426,9 @@
         var share = e.target.closest('[data-action="share"]');
         if (share) {
             if (hashRetry) writeHash();   // a hash update the browser throttled is still pending
-            copyText(location.href).then(function (ok) { if (ok) flash(share, 'copied', 'Link copied'); });
+            // while the browser still refuses the update, copy the link of the state on screen rather than the stale address
+            var link = hashRetry ? location.href.replace(/#.*$/, '') + (hashString() ? '#' + hashString() : '') : location.href;
+            copyText(link).then(function (ok) { if (ok) flash(share, 'copied', 'Link copied'); });
         }
     });
     // click-to-copy results are reachable from the keyboard too: every .result-value is a tab stop, and Enter or Space
@@ -439,16 +452,16 @@
         try { return new URLSearchParams(h); } catch (e) { return null; }
     }
     var hashWriters = [], hashRetry = 0, hashFails = 0;
+    function hashString() { var p = new URLSearchParams(); hashWriters.forEach(function (w) { w(p); }); return p.toString(); }
     function writeHash(retry) {
         clearTimeout(hashRetry); hashRetry = 0;
         if (retry !== true) hashFails = 0;   // each edit gets a fresh set of retries; only the timer's own retries use them up
-        var p = new URLSearchParams();
-        hashWriters.forEach(function (w) { w(p); });
-        var s = p.toString();
-        try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); hashFails = 0; }
-        catch (e) {   // Safari throws after 100 calls in 10 s (a held-down key): try again shortly so the link is not left stale
-            if (++hashFails <= 20) hashRetry = setTimeout(function () { writeHash(true); }, 1000);
-        }
+        var s = hashString();
+        try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch (e) { /* checked below */ }
+        // Safari throws after 100 calls in 10 s (a held-down key) and Chromium ignores the call, without an error, after
+        // about 200 in 10 s: when the address did not change, try again shortly so the link is not left stale
+        if (location.hash === (s ? '#' + s : '')) hashFails = 0;
+        else if (++hashFails <= 20) hashRetry = setTimeout(function () { writeHash(true); }, 1000);
     }
     // A link to this page opened in the tab that already shows it (a bookmark, an edited address, Back) changes only
     // the fragment, which does not reload the page: reload when the link describes a different state than the one shown.
@@ -532,6 +545,15 @@
                 else c.value = val;
                 if (c.matches('select[data-dim]')) c.dataset.prev = c.value;
             });
+            // the exact quantity a link carries for a converted field (see the hash writer), if it still fits the text
+            all.forEach(function (c) {
+                var key = c.name + '.si', u;
+                if (!(key in s) || !(c.name in s) || !(u = unitOf(c))) return;
+                var si = parseFloat(s[key]), x = parseNum(c.value);
+                if (!isFinite(si) || !isFinite(x)) return;
+                var back = fromSI(u.dim, u.unit, si);
+                if (Math.abs(back - x) <= 1e-5 * Math.abs(back)) c._exact = { si: si, text: c.value, unit: u.unit, sig: Math.max(6, sigFigs(c.value)) };
+            });
             syncKeyboards();
         }
         // iOS's decimal keypad has no minus key: a temperature field gets the full keyboard while its unit is °C or °F
@@ -561,6 +583,13 @@
             Object.keys(s).forEach(function (k) { if (s[k] !== defaults[k]) changed = true; });
             if (!changed) return;
             Object.keys(s).forEach(function (k) { p.set(prefix + k, s[k]); });
+            // a field showing the rounded text of a unit switch: the link also carries the exact quantity the results
+            // were computed from (in SI), so a link reproduces the results on screen, not those of the rounded text
+            controls().forEach(function (c) {
+                var ex = c._exact, u = ex && unitOf(c);
+                if (!u || ex.text !== c.value || ex.unit !== u.unit || typeof ex.si !== 'number' || !isFinite(ex.si)) return;
+                if (toSI(u.dim, u.unit, parseNum(c.value)) !== ex.si) p.set(prefix + c.name + '.si', String(ex.si));
+            });
         });
         hashCheckers.push(function (h) {   // the state a link describes is the defaults plus its own keys
             var want = {}, now = getState();
@@ -605,8 +634,12 @@
                         : both ? '“' + raw.trim() + '” is ambiguous (' + label + '): enter ' + both + '.'
                         : '“' + raw + '” is not a number (' + label + ').';
                 } else {
-                    var u = unitOf(c);
-                    if (u) { v.$unit[c.name] = u.unit; x = toSI(u.dim, u.unit, x); }
+                    var u = unitOf(c), ex = c._exact;
+                    if (u) {
+                        v.$unit[c.name] = u.unit;
+                        // text a unit switch wrote and nobody has edited since stands for the exact quantity, not its rounding
+                        x = ex && ex.text === raw && ex.unit === u.unit && typeof ex.si === 'number' ? ex.si : toSI(u.dim, u.unit, x);
+                    }
                     if (!isFinite(x)) msg = Label + ' is out of range.';   // "1e400", or a unit conversion that overflows
                     else if (c.dataset.positive !== undefined && !(x > 0)) msg = Label + ' must be greater than zero.';
                     else if (c.dataset.nonneg !== undefined && x < 0) msg = Label + ' cannot be negative.';
@@ -675,14 +708,17 @@
             var sel = e.target;
             if (sel.matches('select[data-dim]')) {
                 // keep the physical quantity constant when the unit changes. While the text is unedited the exact
-                // value is carried along, so switching back and forth (mm → in → mm) does not drift by the rounding
+                // value is carried along (and read() computes with it), so switching back and forth (mm → in → mm) does
+                // not drift by the rounding. The text keeps as many significant figures as were typed, at least 6 and at
+                // most 15, so typed digits survive a round trip (7.0001234 T → 70001.234 G → 7.0001234 T).
                 var inp = root.querySelector('input[data-unit-select="' + sel.name + '"]');
                 var x = inp ? parseNum(inp.value) : NaN;
                 if (inp && isFinite(x) && sel.dataset.prev) {
-                    var ex = inp._exact;
-                    var si = ex && ex.text === inp.value && ex.unit === sel.dataset.prev ? ex.si : toSI(sel.dataset.dim, sel.dataset.prev, x);
-                    inp.value = fmt.plain(fromSI(sel.dataset.dim, sel.value, si), 6);
-                    inp._exact = { si: si, text: inp.value, unit: sel.value };
+                    var ex = inp._exact, same = ex && ex.text === inp.value && ex.unit === sel.dataset.prev && typeof ex.si === 'number';
+                    var si = same ? ex.si : toSI(sel.dataset.dim, sel.dataset.prev, x);
+                    var sig = same && ex.sig ? ex.sig : Math.min(15, Math.max(6, sigFigs(inp.value)));
+                    inp.value = fmt.plain(fromSI(sel.dataset.dim, sel.value, si), sig);
+                    inp._exact = { si: si, text: inp.value, unit: sel.value, sig: sig };
                 }
                 sel.dataset.prev = sel.value;
                 syncKeyboards();

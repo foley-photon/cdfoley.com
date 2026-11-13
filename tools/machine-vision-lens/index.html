@@ -369,6 +369,8 @@ document.addEventListener('DOMContentLoaded', () => {
     [pitchIn, nxIn, nyIn].forEach(inp => inp.addEventListener('input', syncPreset));
 
     const len = (x, sig) => fmt.si(x, 'm', sig || 4, { max: 0 });
+    // the ideal-lens contrast as a percentage; just above the cutoff it is "< 0.01 %", not "3.6 × 10⁻⁴ %"
+    const mtfPct = x => x > 0 && Calc.roundSig(x * 100, 2) < 0.01 ? '< 0.01 %' : fmt.pct(x, 2);
     const limit = document.getElementById('limit');
     const dofNote = document.getElementById('dof-note');
 
@@ -457,7 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nw: 'f/' + fmt.num(Nw, 3),
                 airy: fmt.si(airy, 'm', 3) + '  (' + fmt.num(airy / v.pitch, 3) + ' px)',
                 ratio: fmt.num(ratio, 3) + (rShown >= 2 ? '  sensor-limited' : rShown >= 1 ? '  balanced' : '  diffraction-limited'),
-                mtf: fmt.pct(mtf, 2),
+                mtf: mtfPct(mtf),
                 ext: len(m * v.f, 3)
             };
         },

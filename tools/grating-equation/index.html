@@ -276,7 +276,7 @@
                 <tr><td class="num">600</td><td class="num">3110</td><td class="num">5.52</td><td class="num">0.276</td></tr>
                 <tr><td class="num">1200</td><td class="num">1555</td><td class="num">2.77</td><td class="num">0.139</td></tr>
                 <tr><td class="num">1800</td><td class="num">1037</td><td class="num">1.81</td><td class="num">0.0903</td></tr>
-                <tr><td class="num">2400</td><td class="num">778</td><td class="num">1.28</td><td class="num">0.0637</td></tr>
+                <tr><td class="num">2400</td><td class="num">778</td><td class="num">1.27</td><td class="num">0.0637</td></tr>
                 <tr><td class="num">3600</td><td class="num">518</td><td class="num">0.548</td><td class="num">0.0274</td></tr>
             </tbody>
         </table>
@@ -456,6 +456,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const R = Math.abs(v.m) * N;
             const sL = v.m * v.wl / (2 * d);
             const bp = v.slit * Math.max(1, T) * rld;    // bandpass, m
+            // an absurd input (a wavelength of 10⁻²⁰⁰ nm, a focal length of 10⁻³²⁰ mm) overflows a result: say so rather than show ∞
+            if (![angDisp, rld, bp, K.c * bp / (v.wl * v.wl), T * v.slit, R, K.c / (R * v.wl), N, lmax].every(isFinite)) throw Calc.fail('An input is too large or too small to compute. Check the values and units.');
             // hand the bandpass to the line-broadening calculator as its instrument FWHM, at this wavelength
             bpLink.href = BP_HREF + '#wl=' + (+(v.wl * 1e9).toPrecision(9)) + '&wl_u=nm&instr=' + (+(bp * 1e12).toPrecision(4)) + '&instr_u=pm';
 

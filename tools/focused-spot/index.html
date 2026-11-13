@@ -219,7 +219,7 @@
         <ul>
             <li><strong>Paraxial, aberration-free lens.</strong> Real lenses add spherical aberration. A simple spherical singlet stays diffraction-limited only at modest apertures, about f/7 or slower in Edmund Optics’ comparison, and slower still at long focal lengths and short wavelengths: at a fixed f-number the aberration grows in proportion to the focal length, while the diffraction-limited spot does not. Aspheres, corrected doublets, and f-theta objectives do far better. Use the lens vendor’s spot data or a ray trace for fast lenses or when θ is large.</li>
             <li><strong>Collimated input with the waist near the lens.</strong> The focus then lies close to \(f'\), provided \(f'\) is much shorter than the input beam’s Rayleigh range \(z_{R,\mathrm{in}} = \pi D_b^2/(4M^2\lambda)\). Otherwise \(d_F\) is the spot size at \(f'\), but the true waist is smaller by \(1/\sqrt{1+(f'/z_{R,\mathrm{in}})^2}\) and forms closer to the lens, at \(f'/[1+(f'/z_{R,\mathrm{in}})^2]\) (Self’s lens equation with the input waist at the lens); the calculator flags this when the difference exceeds 1&nbsp;%. A diverging or converging input shifts the focus. See the <a href="/tools/gaussian-beam/">Gaussian beam propagation</a> tool.</li>
-            <li><strong>M² enters through the embedded Gaussian.</strong> The spot is \(M\) times that of the embedded TEM₀₀ beam (diameter \(D_b/M\)) clipped by the same aperture. This is exact for untruncated beams. With clipping, it agrees with an exact calculation for a partially coherent (Gaussian Schell-model) beam to within about 4&nbsp;% for \(T \le 1\). For \(T \le 2\) it errs on the large side by up to about 26&nbsp;%, and on the small side by at most 2&nbsp;%. When the aperture is much smaller than the beam, any beam gives the Airy spot \(1.645\,\lambda f'/D_t\), and the rule overstates the spot by up to a factor \(M\).</li>
+            <li><strong>M² enters through the embedded Gaussian.</strong> The spot is \(M\) times that of the embedded TEM₀₀ beam (diameter \(D_b/M\)) clipped by the same aperture. This is exact for untruncated beams. With clipping, it agrees with an exact calculation for a partially coherent (Gaussian Schell-model) beam to within about 4&nbsp;% for \(T \le 1\). For \(T \le 2\) it errs on the large side by up to about 26&nbsp;%, and on the small side by up to about 2&nbsp;%. When the aperture is much smaller than the beam, any beam gives the Airy spot \(1.645\,\lambda f'/D_t\), and the rule overstates the spot by up to a factor \(M\).</li>
             <li><strong>Truncated beams are no longer Gaussian.</strong> When T &gt; ~0.8, \(z_R\) and DOF from the 1/e² radius are approximate, and side lobes outside the first dark ring carry a growing share of the transmitted power (for M² = 1: about 1.7&nbsp;% at T = 0.8, 4.5&nbsp;% at T = 1, 12&nbsp;% at T = 2, and 16&nbsp;% for uniform illumination).</li>
             <li><strong>1/e² is not D4σ for a clipped beam.</strong> The spot here is the 1/e² diameter. The second-moment (D4σ) diameter that ISO 11146-1 uses is formally infinite for the focus of a hard-edged aperture, because the side lobes fall off only as \(1/r^3\). A camera’s D4σ reading of a clipped focus therefore depends on its integration window and background subtraction.</li>
         </ul>
@@ -289,7 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // APO = d_F·D_b/(λ f') for truncation ratio T
     const apoCache = new Map();
     function apo(T) {
-        if (T < 0.35) return 4 / Math.PI;
+        if (T < 0.24) return 4 / Math.PI;       // clipping changes APO by less than 2e-8 here, below the error of the integral
         const key = T.toPrecision(6);
         if (apoCache.has(key)) return apoCache.get(key);
         const I0 = field(0, T) ** 2, target = Math.exp(-2);
@@ -346,6 +346,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const theta = Math.min(v.db, truncated ? v.dt : Infinity) / (2 * v.f);
             // the waist forms at f′ only while f′ ≪ the input beam's Rayleigh range (thin-lens result for a waist at the lens)
             const zRin = Math.PI * v.db * v.db / (4 * v.m2 * v.wl), x2 = (v.f / zRin) ** 2;
+            // inputs near the floating-point limits overflow or underflow a result: say so instead of showing ∞ or 0
+            if (![truncated ? T : 1, dF, dF0, zR, dof, theta, v.f / v.db, zRin, v.f / zRin, 100 * dF / dF0].every(x => x > 0 && isFinite(x))) throw Calc.fail('A result is out of range. Check the input values and units.');
             collNote.hidden = !(Math.sqrt(1 + x2) - 1 >= 0.01);
             collNote.innerHTML = collNote.hidden ? '' : 'f′ is ' + fmt.num(v.f / zRin, 3) + ' times the Rayleigh range of the input beam (' + fmt.si(zRin, 'm', 3) +
                 '), so the input is not collimated on this scale and the spot above is the one at f′. The true waist is about ' +

@@ -253,7 +253,7 @@
                 <tr><td>Sputtered ITO</td><td class="num">5–30</td><td class="num" style="white-space:nowrap">0.08–0.30</td><td>Transparent conductor for heated and anti-condensation glass and for displays. Sits above the thin-film line, more so in thick, low-resistance films.</td></tr>
                 <tr><td>Single-silver soft-coat</td><td class="num">3–6</td><td class="num" style="white-space:nowrap">0.03–0.06</td><td>Common residential low-e; moderate to high solar gain. Sealed inside an insulating unit.</td></tr>
                 <tr><td>Double-silver</td><td class="num">1.8–3.0</td><td class="num" style="white-space:nowrap">0.02–0.03</td><td>Spectrally selective: reflects most near-infrared solar heat while passing visible light.</td></tr>
-                <tr><td>Triple-silver</td><td class="num">0.9–1.6</td><td class="num" style="white-space:nowrap">0.010–0.017</td><td>Highest selectivity, for cooling-dominated buildings. Measured emissivity often sits above the thin-film line.</td></tr>
+                <tr><td>Triple-silver</td><td class="num">0.9–1.6</td><td class="num" style="white-space:nowrap">0.0095–0.017</td><td>Highest selectivity, for cooling-dominated buildings. Measured emissivity often sits above the thin-film line.</td></tr>
             </tbody>
         </table>
         <p>The silver rows follow the thin-film relation over sheet-resistance ranges consistent with measured single-, double- and triple-silver stacks (Herguedas and Carretero 2023) and with the 0.02–0.08 emissivity of sputtered silver low-e (Ding and Clavero 2017). The oxide rows reflect the emissivity of about 0.2 reported for pyrolytic tin oxide (Ding and Clavero) and the hemispherical emittance of about 0.2 of optimized ITO (Hamberg and Granqvist 1986), and a free-electron model of a measured commercial tin-oxide coating (about 0.15 at 13&nbsp;Ω/sq). Individual products vary, and manufacturers usually specify emissivity rather than sheet resistance; use the measured values of your own coating for production control.</p>
@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     // Typical ranges of each family (the table on the page): sheet resistance lo–hi (Ω/sq) and normal emissivity elo–ehi
     const FAM = [
-        { name: 'triple-silver', lo: 0.9, hi: 1.6, elo: 0.010, ehi: 0.017, color: 'var(--c4)' },
+        { name: 'triple-silver', lo: 0.9, hi: 1.6, elo: 0.0095, ehi: 0.017, color: 'var(--c4)' },
         { name: 'double-silver', lo: 1.8, hi: 3.0, elo: 0.02, ehi: 0.03, color: 'var(--c3)' },
         { name: 'single-silver', lo: 3, hi: 6, elo: 0.03, ehi: 0.06, color: 'var(--c6)' },
         { name: 'ITO', lo: 5, hi: 30, elo: 0.08, ehi: 0.30, color: 'var(--c2)', opacity: 0.15 },
@@ -413,13 +413,16 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'rs', form: '#rs', outputs: '#rs-out',
         compute(v) {
             const en = emis(v.Rs), eh = hemi(en), rho = parseFloat(v.mat) * 1e-8;   // µΩ·cm → Ω·m
+            const t = rho / v.Rs, se = 20 * Math.log10(1 + Z0 / (2 * v.Rs));
+            // hundreds of orders of magnitude below any film, the thickness or the attenuation overflows
+            if (!isFinite(t) || !isFinite(se) || !(en > 0)) throw Calc.fail('Sheet resistance is out of range.', 'Rs');
             const uar = uFactor(eh, 'argon'), uair = uFactor(eh, 'air'), u0 = uFactor(0.84, 'air');   // W/m²·K
             return {
                 family: family(v.Rs),
                 glzfam: E.COATINGS[glzCoat(v.Rs)].label.replace(/ low-e$/, '').toLowerCase(),
                 en: fmt.num(en, 3), eh: fmt.num(eh, 3), ec: fmt.num(corrected(en), 3),
-                t: fmt.si(rho / v.Rs, 'm', 3),
-                se: fmt.num(20 * Math.log10(1 + Z0 / (2 * v.Rs)), 3) + ' dB',
+                t: fmt.si(t, 'm', 3),
+                se: fmt.num(se, 3) + ' dB',
                 uar: uStr(uar), rar: rStr(uar), uair: uStr(uair), rair: rStr(uair), u0: uStr(u0), r0: rStr(u0)
             };
         },
@@ -434,6 +437,8 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'fpp', form: '#fpp', outputs: '#fpp-out',
         compute(v) {
             const Rs = Math.PI / Math.LN2 * (v.V / v.I) * v.cf, en = emis(Rs);
+            // a reading that overflows or underflows (1e300 mV at 1e-300 mA) is not a sheet resistance
+            if (!(Rs > 0) || !isFinite(Rs) || !(en > 0)) throw Calc.fail('The sheet resistance is out of range. Check the voltage, the current, and the correction factor.');
             return { rs4: fmt.num(Rs, 4) + ' Ω/sq', e4: { html: 'ε<sub>n</sub> ≈ ' + fmt.num(en, 3) + ' · ε<sub>h</sub> ≈ ' + fmt.num(hemi(en), 3) } };
         }
     });

@@ -242,7 +242,7 @@
         </table>
         <p>The diameters are Kennard’s equivalent hard-sphere diameters (1938, table on p.&nbsp;149). He calculated them from the viscosity \(\eta\) of each gas at 15&nbsp;°C, using Chapman and Enskog’s result for hard spheres, \(\eta = 0.499\,\rho \bar v \lambda\) with gas density \(\rho = nm\), which gives</p>
         <div class="formula">\[ d = \sqrt{\frac{0.499\, m \bar v}{\sqrt2\,\pi\,\eta}}. \]</div>
-        <p>The calculator uses them because most vacuum texts tabulate these values, so its λ matches the literature, and because they still match current data: recomputed from NIST viscosities at 15&nbsp;°C, eight of the nine agree within 0.5&nbsp;%, and water vapor within 0.8&nbsp;%. The same formula gives a diameter for a gas that is not listed: for N₂, \(\eta = 17.33\ \mu\text{Pa}\cdot\text{s}\) at 15&nbsp;°C gives \(d = 3.75\)&nbsp;Å.</p>
+        <p>The calculator uses them because most vacuum texts tabulate these values, so its λ matches the literature, and because they still match current data: recomputed from NIST viscosities at 15&nbsp;°C, eight of the nine agree within 0.5&nbsp;%, and water vapor within 0.9&nbsp;%. The same formula gives a diameter for a gas that is not listed: for N₂, \(\eta = 17.33\ \mu\text{Pa}\cdot\text{s}\) at 15&nbsp;°C gives \(d = 3.75\)&nbsp;Å.</p>
         <p>Do not enter a Lennard-Jones σ instead (Svehla’s table, for example, gives N₂ 3.80&nbsp;Å, He 2.55&nbsp;Å, and H₂O 2.64&nbsp;Å). It is a parameter of a soft intermolecular potential and gives the viscosity only together with temperature-dependent collision integrals; in the hard-sphere formula it puts λ off by up to a factor of three (for water vapor). Water vapor is also the least certain entry in the table: Kennard derived it from a measurement on saturated vapor, and because H₂O is strongly polar its effective diameter changes fastest with temperature.</p>
 
         <h2>Worked example</h2>
@@ -378,9 +378,23 @@ document.addEventListener('DOMContentLoaded', () => {
         return ['Molecular flow', 'badge badge-ok'];
     }
 
+    // Magnitudes with no physical meaning overflow or underflow somewhere in the arithmetic and would show as ∞ or 0:
+    // every number entered has to lie between 10⁻³⁰ and 10³⁰ in SI units (zero is left to each field's own rule).
+    function checkRange(v) {
+        Object.keys(v).forEach(k => {
+            const x = v[k], el = typeof x === 'number' && document.getElementById('calc').querySelector('[name="' + k + '"]');
+            if (!el || !isFinite(x) || x === 0 || (x >= 1e-30 && x <= 1e30) || el.closest('[hidden]')) return;
+            const label = el.labels[0] && el.labels[0].cloneNode(true);
+            if (label) label.querySelectorAll('.sym').forEach(n => n.remove());
+            const what = el.dataset.label || (label ? label.textContent.trim().toLowerCase() : 'a value');
+            throw Calc.fail(what.charAt(0).toUpperCase() + what.slice(1) + ' is out of range.', k);
+        });
+    }
+
     const calc = Calc.create({
         form: '#calc',
         compute(v) {
+            checkRange(v);
             const m = v.M * 1e-3 / K.NA;
             const kT = K.kB * v.T;
             const lam = kT / (Math.SQRT2 * Math.PI * v.d * v.d * v.p);

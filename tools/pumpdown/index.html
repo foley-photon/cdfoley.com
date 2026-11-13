@@ -738,7 +738,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const S = Calc.parseNum(sIn.value);
         // A marked shape is a set of fractions of the pump speed. When the speed or its unit changes and nothing else
         // has (an edited point unmarks the shape at once, below), the points are filled in again for the new speed.
-        const refilled = !!(held && S > 0 && heldKey !== speedKey());
+        // Reset changes the speed too, but it has emptied the table: nothing is filled in then.
+        const refilled = !!(held && S > 0 && heldKey !== speedKey() && lastUsed() > 0);
         if (refilled) fillShape(held, S);
         const units = cpu.value === 'mbar' && csu.value === sUnit.value;
         let marked = null;
@@ -899,6 +900,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Magnitudes with no physical meaning overflow or underflow somewhere in the arithmetic and would show as ∞ or 0:
+    // every number entered has to lie between 10⁻³⁰ and 10³⁰ in SI units (zero is left to each field's own rule).
+    function checkRange(v) {
+        Object.keys(v).forEach(k => {
+            const x = v[k], el = typeof x === 'number' && form.querySelector('[name="' + k + '"]');
+            if (!el || !isFinite(x) || x === 0 || (x >= 1e-30 && x <= 1e30) || el.closest('[hidden]')) return;
+            const label = el.labels[0] && el.labels[0].cloneNode(true);
+            if (label) label.querySelectorAll('.sym').forEach(n => n.remove());
+            const what = el.dataset.label || (label ? label.textContent.trim().toLowerCase() : 'a value');
+            throw Calc.fail(what.charAt(0).toUpperCase() + what.slice(1) + ' is out of range.', k);
+        });
+    }
+
     Calc.create({
         form: '#calc',
         compute(v) {
@@ -908,6 +922,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // the points were just filled in again for a new pump speed: the values read from the form before that are stale
             if (markShape.refilled) rows.forEach((r, i) => { v['cp' + (i + 1)] = Calc.parseNum(r.p.value); v['cs' + (i + 1)] = Calc.parseNum(r.s.value); });
             setGuide(null);
+            checkRange(v);
+            // far beyond 10⁹ diameters the two terms of the Clausing factor cancel: it is 1 % off at 10¹⁴ and zero from 10¹⁶
+            if (v.L / v.d > 1e9) throw Calc.fail('The line is more than 10⁹ times as long as its diameter, which is beyond the range of this calculator.', 'L');
             if (!(v.p1 < v.p0)) throw Calc.fail('The target pressure must be below the start pressure.', 'p1');
             const pp = isFinite(v.pb) ? v.pb : 0;
             if (!(pp < v.p0)) throw Calc.fail('The pump base pressure must be below the start pressure.', 'pb');

@@ -301,7 +301,7 @@
 
         <h2 id="worked-example">Worked example</h2>
         <p>The default colors reproduce by hand. #3366CC is R, G, B = 51, 102, 204, or 0.2000, 0.4000, 0.8000 of full scale, which linearize to 0.033105, 0.132868, 0.603827. The matrix gives X, Y, Z = 17.012, 14.564, 59.030, so X/X<sub>n</sub>, Y/Y<sub>n</sub>, Z/Z<sub>n</sub> = 0.178983, 0.145643, 0.542138, whose cube roots are 0.563556, 0.526134, 0.815399. Then L* = 116 × 0.526134 − 16 = 45.03, a* = 500 × (0.563556 − 0.526134) = 18.71, and b* = 200 × (0.526134 − 0.815399) = −57.85, with C*ab = 60.80 and h<sub>ab</sub> = 287.9°. The same steps take the reference #3A66C4 to L*, a*, b* = 44.78, 16.69, −53.63.</p>
-        <p>The differences are ΔL* = +0.25, Δa* = +2.02, and Δb* = −4.22, so ΔE*ab = 4.68, of which ΔC*ab = +4.63 and ΔH*ab = +0.65. For CIEDE2000, both colors are strongly chromatic, so G = 0.0007 and a′ barely changes: ΔL′ = 0.250, ΔC′ = 4.633, ΔH′ = 0.652. At the means L′ = 44.91, C′ = 58.49, and h′ = 287.6°, the weights are S<sub>L</sub> = 1.057, S<sub>C</sub> = 3.632, and S<sub>H</sub> = 1.323 (T = 0.368), and the blue rotation term is R<sub>T</sub> = −1.449. The weighted differences 0.236, 1.276, and 0.492 combine as √(0.236² + 1.276² + 0.492² − 1.449 × 1.276 × 0.492) = 1.01; without R<sub>T</sub> the result would be 1.39.</p>
+        <p>The differences are ΔL* = +0.25, Δa* = +2.02, and Δb* = −4.22, so ΔE*ab = 4.68, of which ΔC*ab = +4.63 and ΔH*ab = +0.65. For CIEDE2000, both colors are strongly chromatic, so G = 0.0007 and a′ barely changes: ΔL′ = 0.250, ΔC′ = 4.633, ΔH′ = 0.652. At the means L′ = 44.91, C′ = 58.49, and h′ = 287.6°, the weights are S<sub>L</sub> = 1.057, S<sub>C</sub> = 3.632, and S<sub>H</sub> = 1.323 (T = 0.368), and the blue rotation term is R<sub>T</sub> = −1.449. The weighted differences 0.236, 1.276, and 0.493 combine as √(0.236² + 1.276² + 0.493² − 1.449 × 1.276 × 0.493) = 1.01; without R<sub>T</sub> the result would be 1.39.</p>
         <p>In the spectrum panel, <em>Load example</em> gives L* 25.50, a* 20.60, b* −6.49 and Y = 4.58&nbsp;% for the illustrative low-e reflectance curve, which is tabulated every 20&nbsp;nm; an independent ASTM E308 calculation gives 25.50, 20.60, −6.50.</p>
 
         <h2 id="limits">Assumptions and limits</h2>
@@ -402,6 +402,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // true when the channels are exactly an 8-bit sRGB color (a HEX, RGB, or picker entry)
     const is8bit = raw => raw.every(c => c >= 0 && c <= 1 && Math.abs(c * 255 - Math.round(c * 255)) < 1e-6);
     const f4 = x => String(+x.toFixed(4));
+    // A channel may pass 0 or 1 by 0.0005 (an eighth of one 8-bit step) and the color still counts as inside sRGB: the
+    // standard D65 white entered by its rounded chromaticity (x 0.3127, y 0.3290, Y 100) has B = 1.0001 with this page's white
+    const GAMUT_TOL = 5e-4;
     const enc = s => encodeURIComponent(s).replace(/%2C/g, ',');
     // the reference as a hex code when it is exactly one, otherwise as L*, a*, b* to 4 decimals
     const refCode = () => { const raw = toRgb(C.labToXyz(ref)); return is8bit(raw) ? C.rgbToHex(raw).slice(1) : ref.map(f4).join(','); };
@@ -423,12 +426,37 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    let shownHash = '';   // the fragment render() last wrote: the color shown
+    let shownHash = '';   // the fragment last written to the address bar
+    // The share link keeps the exact color: its hex code when that is exact, otherwise CIELAB to 4 decimals. A single
+    // change is written at once; during a run of changes the link is written at most every 400 ms, and once more after
+    // the last one. A drag on the picker or a slider renders at each pointer move, and browsers stop honoring
+    // history.replaceState after about 200 calls in 10 s (Chromium, without an error) or 100 in 30 s (Safari, with an
+    // exception), which used to leave the link on a color from the middle of a long drag.
+    let linkTimer = 0, linkAt = -1e9, linkTries = 0;
+    const linkHash = () => {
+        const raw = toRgb(xyz);
+        return '#' + (is8bit(raw) ? 'c=' + C.rgbToHex(C.clip(raw)).slice(1) : 'lab=' + enc(tidy(C.xyzToLab(xyz)).map(f4).join(','))) + '&ref=' + enc(refCode());
+    };
+    function writeLink() {
+        clearTimeout(linkTimer); linkTimer = 0; linkAt = performance.now();
+        const h = linkHash();
+        try { history.replaceState(null, '', h); } catch (e) { /* refused: tried again below */ }
+        shownHash = location.hash;
+        if (shownHash === h) linkTries = 0;
+        else if (++linkTries <= 20) linkTimer = setTimeout(writeLink, 1000);   // the browser refused or ignored the update
+    }
+    function queueLink() {
+        linkTries = 0;
+        const wait = linkAt + 400 - performance.now();
+        if (wait <= 0) writeLink(); else if (!linkTimer) linkTimer = setTimeout(writeLink, wait);
+    }
+    // Copy link copies the address: bring it up to date first (this runs before Calc's handler on the document)
+    document.querySelector('[data-action="share"]').addEventListener('click', () => { if (linkTimer) { linkTries = 0; writeLink(); } });
     // a link to a section of this page (e.g. #how-calculated) keeps its fragment through the first render, so it can scroll there
     const anchorEl = /^#[A-Za-z][\w-]*$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
     let keepAnchor = !!anchorEl;
     function render(skip) {
-        const rgbRaw = toRgb(xyz), ok = C.inGamut(rgbRaw), rgb = C.clip(rgbRaw), hex = C.rgbToHex(rgb);
+        const rgbRaw = toRgb(xyz), ok = C.inGamut(rgbRaw, GAMUT_TOL), rgb = C.clip(rgbRaw), hex = C.rgbToHex(rgb);
         const lab = tidy(C.xyzToLab(xyz)), lch = C.labToLch(lab), xyY = C.xyzToXyY(xyz);
         let hsv = C.rgbToHsv(rgb), hsl = C.rgbToHsl(rgb);
         if (hsv[1] < 1e-6) { hsv[0] = hueMemo; hsl[0] = hueMemo; } else hueMemo = hsv[0];
@@ -453,9 +481,8 @@ document.addEventListener('DOMContentLoaded', () => {
             s.style.background = 'linear-gradient(90deg, rgb(' + lo + '), rgb(' + hi + '))';
         });
         drawSV(hsv); drawHue(hsv[0]); drawXY(xyY); drawAB(lab); deltaE(lab);
-        // the share link keeps the exact color: its hex code when that is exact, otherwise CIELAB to 4 decimals
         if (keepAnchor) keepAnchor = false;
-        else try { history.replaceState(null, '', '#' + (is8bit(rgbRaw) ? 'c=' + hex.slice(1) : 'lab=' + enc(lab.map(f4).join(','))) + '&ref=' + enc(refCode())); shownHash = location.hash; } catch (e) { /* ignore */ }
+        else queueLink();
     }
 
     inputs.forEach(i => i.addEventListener('input', () => {
@@ -559,7 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const b = abBg.getContext('2d'), img = b.createImageData(AW, AH);
         for (let py = 0; py < AH; py++) for (let px = 0; px < AW; px++) {
             const a = px / AW * 2 * AR - AR, bb = (AH - py) / AH * 2 * AR - AR;
-            const rgb = C.xyzToRgb(C.labToXyz([L, a, bb])), ok = C.inGamut(rgb), c = C.clip(rgb), k = (py * AW + px) * 4;
+            const rgb = C.xyzToRgb(C.labToXyz([L, a, bb])), ok = C.inGamut(rgb, GAMUT_TOL), c = C.clip(rgb), k = (py * AW + px) * 4;
             img.data[k] = 255 * c[0]; img.data[k + 1] = 255 * c[1]; img.data[k + 2] = 255 * c[2]; img.data[k + 3] = ok ? 255 : 55;
         }
         b.putImageData(img, 0, 0); abL = L;
@@ -656,7 +683,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const mn = s => s.replace(/^-/, '−');   // typographic minus in the displayed values
             msg.className = 'imp-msg ok';
             msg.innerHTML = '<span style="display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;border:1px solid var(--border-strong);background:' + C.rgbToHex(C.clip(rgb)) + '"></span> ' +
-                'L* ' + mn(r1(lab[0], 2)) + ', a* ' + mn(r1(lab[1], 2)) + ', b* ' + mn(r1(lab[2], 2)) + ' · Y ' + r1(r.xyz[1] * 100, 2) + ' % · ' + C.rgbToHex(C.clip(rgb)) + (C.inGamut(rgb) ? '' : ' (outside sRGB)') +
+                'L* ' + mn(r1(lab[0], 2)) + ', a* ' + mn(r1(lab[1], 2)) + ', b* ' + mn(r1(lab[2], 2)) + ' · Y ' + r1(r.xyz[1] * 100, 2) + ' % · ' + C.rgbToHex(C.clip(rgb)) + (C.inGamut(rgb, GAMUT_TOL) ? '' : ' (outside sRGB)') +
                 '<span class="hint" style="display:block;margin-top:.2rem">' + how + '</span>';
             $('spec-use').disabled = false;
             if (window.Plot) Plot.draw('#spec-plot', { height: 220, x: { label: 'Wavelength (nm)', min: Math.min(380, r.wl[0]), max: Math.max(780, r.wl[r.wl.length - 1]) }, y: { label: 'R or T (%)', min: 0 },

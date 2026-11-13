@@ -364,16 +364,30 @@ document.addEventListener('DOMContentLoaded', () => {
     let dpo = null;
 
     // base quantity: defect fraction p (per opportunity)
+    // 1 − x/10^e for the number typed in a box, worked out from its digits: 99.9999999999 % is exactly 10⁻¹² short of
+    // 100 %, where 1 − x/100 in double precision is off in the fifth digit. null when the text is not a plain decimal,
+    // with or without an exponent (a × 10ⁿ form, a thousands separator): the caller then subtracts as before.
+    const gapOf = (name, e) => {
+        const m = /^\+?(\d*)(?:[.,](\d*))?(?:e([-+]?\d{1,2}))?$/i.exec(box(name).value.replace(/\s+/g, '')), frac = m && m[2] || '';
+        if (!m || !(m[1] + frac) || typeof BigInt !== 'function') return null;
+        const d = frac.length - (+m[3] || 0), k = e + Math.max(d, 0);   // d: decimal places once the exponent is applied
+        return parseFloat((BigInt('1' + '0'.repeat(k)) - BigInt(m[1] + frac + '0'.repeat(Math.max(-d, 0)))) + 'e-' + k);
+    };
     const fields = {
         dpmo: { to: x => x / 1e6, from: p => p * 1e6 },
         pct:  { to: x => x / 100, from: p => p * 100 },
-        yld:  { to: x => 1 - x / 100, from: p => (1 - p) * 100 },
+        yld:  { to: x => { const g = gapOf('yld', 2); return g === null ? 1 - x / 100 : g; }, from: p => (1 - p) * 100 },
         sig:  { to: s => normCdf(shift() - s), from: p => shift() - normInv(p) }
     };
 
     // a value close to the top of its scale (a yield near 100 %, a DPMO near 10⁶) with enough decimals to show its
     // distance from the top, gap, to two or three significant digits: 99.9999999 %, not a rounded 100
     const nearTop = (v, gap, maxDec) => v.toFixed(Math.min(maxDec, Math.ceil(-Math.log10(gap)) + 2)).replace(/0+$/, '').replace(/\.$/, '');
+    // a yield in the counts results: four significant figures, and within 0.1 % of 100 % the decimals that show its
+    // distance from 100 % (gap, as a fraction): 99.9996 %, not a rounded 100 % beside four failed units
+    const yieldPct = (y, gap) => (gap > 0 && gap < 1e-3 ? nearTop(y * 100, gap * 100, 13) : fmt.num(y * 100, 4)) + ' %';
+    // DPMO and PPM from 100 000 up are written out, as the converter's boxes write them: 150000, not 1.5 × 10⁵
+    const perMillion = (x, sig) => Calc.roundSig(x, sig) >= 1e5 ? fmt.plain(x, 6) : fmt.num(x, sig);
 
     let lastField = 'sig';
     // whole-level shortcuts: each fills the sigma-level box and converts as if typed; the one in use is marked
@@ -456,7 +470,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const typed = Calc.parseNum(box(n).value);
             // the good fraction 1 − p, computed directly from a typed yield, or from a typed sigma level when p is near 1,
             // where 1 − p would have lost its digits (yield 3.19 × 10⁻¹² % at −6σ, not 3.186)
-            const q = n === 'yld' ? typed / 100 : n === 'sig' && p > 0.5 ? normCdf(typed - shift()) : 1 - p;
+            const top = n === 'pct' ? gapOf('pct', 2) : n === 'dpmo' ? gapOf('dpmo', 6) : null;   // a typed defect rate or DPMO near the top
+            const q = n === 'yld' ? typed / 100 : n === 'sig' && p > 0.5 ? normCdf(typed - shift()) : top !== null ? top : 1 - p;
             if (n !== 'yld') box('yld').value = p < 1e-5 ? nearTop((1 - p) * 100, p * 100, 13) : fmt.plain(q * 100, SIG);
             if (q < 1e-5) {   // defect rate within 0.001 % of 100 %: keep the digits that show how far below 100 % it is
                 if (n !== 'dpmo') box('dpmo').value = nearTop((1 - q) * 1e6, q * 1e6, 10);
@@ -468,7 +483,7 @@ document.addEventListener('DOMContentLoaded', () => {
             equiv.innerHTML = 'Long-term z = <strong>' + fmt.num(zlt, 4) + '</strong> (Ppk ≈ ' + fmt.num(zlt / 3, 3) + ')' +
                 ' · sigma level with the 1.5σ shift = <strong>' + fmt.num(zst, 4) + '</strong>' +
                 // for comparison: a centered process with limits at ±s (omitted where the tail area underflows)
-                (s > 0 && two >= 1e-300 ? ' · a centered process with limits at ±' + fmt.num(s, 3) + 'σ: <strong>' + fmt.num(two, 3) + '</strong> PPM, both tails' : '');
+                (s > 0 && two >= 1e-300 ? ' · a centered process with limits at ±' + fmt.num(s, 3) + 'σ: <strong>' + perMillion(two, 3) + '</strong> PPM, both tails' : '');
             drawChart(p, zlt);
             markChips();
         }
@@ -491,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isFinite(v.pass)) {
                 if (!Number.isInteger(v.pass)) throw Calc.fail('Units passing first time must be a whole number.', 'pass');
                 if (v.pass > U) throw Calc.fail('Units passing cannot exceed units inspected.', 'pass');
-                fpyObs = fmt.pct(v.pass / U, 4);
+                fpyObs = yieldPct(v.pass / U, (U - v.pass) / U);
                 // With defects landing at random, the count of defect-free units has mean U·e^−DPU and variance
                 // U·e^−DPU·(1 − (1 + DPU)·e^−DPU) (the occupancy problem): within 2 standard deviations reads as random.
                 const pois = Math.exp(-dpuV), failed = U - v.pass;
@@ -509,24 +524,26 @@ document.addEventListener('DOMContentLoaded', () => {
             if (steps.length) {
                 if (steps.some(y => !(y > 0 && y <= 100))) throw Calc.fail('Each step yield must be greater than 0 and at most 100 %.', 'steps');
                 const r = steps.reduce((a, y) => a * y / 100, 1);
-                rty = fmt.pct(r, 4) + ' (' + steps.length + (steps.length === 1 ? ' step)' : ' steps)');
+                // −ln RTY as a sum of logarithms: a product of very low yields that underflows to zero still has a finite TDPU
+                const t = -steps.reduce((a, y) => a + Math.log(y / 100), 0);
+                rty = yieldPct(r, 1 - r) + ' (' + steps.length + (steps.length === 1 ? ' step)' : ' steps)');
                 rtyNote = steps.every(y => y <= 1)
                     ? 'Every step yield is 1 % or less. If these are fractions, enter them as percentages (98.5, not 0.985).'
                     : 'The chance that a unit passes every step without rework.';
-                ny = fmt.pct(Math.pow(r, 1 / steps.length), 4);
-                td = fmt.num(-Math.log(r), 4);
+                ny = yieldPct(Math.exp(-t / steps.length), -Math.expm1(-t / steps.length));
+                td = fmt.num(t, 4);
             }
             // zero defects: the exact one-sided 95 % upper bound on the defect rate, 1 − 0.05^(1/n) (Clopper–Pearson),
             // which the rule of three, 3/n, approximates for n above about 30
             const p95 = D === 0 ? -Math.expm1(Math.log(0.05) / n) : null;
             return {
-                dpmo: fmt.num(dpoV * 1e6, 4),
+                dpmo: perMillion(dpoV * 1e6, 4),
                 sigma: D === 0 ? '≥ ' + fmt.num(sh - normInv(p95), 3) + 'σ' : fmt.num(sh - normInv(dpoV), 3) + 'σ',
-                'sigma-note': (D === 0 ? 'No defects found: with 95 % confidence the DPMO is below ' + fmt.num(p95 * 1e6, 3) + ', so the sigma level is at least this. ' : '')
+                'sigma-note': (D === 0 ? 'No defects found: with 95 % confidence the DPMO is below ' + perMillion(p95 * 1e6, 3) + ', so the sigma level is at least this. ' : '')
                     + (sh ? 'Short-term, including the 1.5σ shift.' : 'Long-term, no shift.'),
                 dpu: fmt.num(dpuV, 4),
                 dpo: fmt.num(dpoV, 4),
-                fpy: fmt.pct(Math.exp(-dpuV), 4),
+                fpy: yieldPct(Math.exp(-dpuV), -Math.expm1(-dpuV)),
                 fpyobs: fpyObs, 'fpy-note': fpyNote,
                 rty, 'rty-note': rtyNote, ny, tdpu: td
             };

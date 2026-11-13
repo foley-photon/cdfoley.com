@@ -419,6 +419,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const { fmt } = Calc;
     const pct = x => fmt.pct(x, 3);
     const mins = s => fmt.num(s / 60, 4) + ' min';
+    // a count of parts, units, or stations: written out in full from 10^(sig − 1) up (229873, not 2.29873 × 10⁵ or a rounded 229900)
+    const count = (x, sig) => Math.abs(x) >= Math.pow(10, sig - 1) && Math.abs(x) < 1e15 ? String(Math.round(x)) : fmt.num(x, sig);
+    // a performance above 100 % that three figures would round to "100 %" gets the decimals that show it: 100.1 %
+    const pctP = P => P > 1 && pct(P) === '100 %' ? (P * 100).toFixed(Math.min(9, Math.ceil(-Math.log10((P - 1) * 100)))).replace(/0+$/, '') + ' %' : pct(P);
+    // a and b are the same quantity when they differ only by rounding error (1.1 s × 3000 parts against 55 min; 8.2 h ÷ 5904
+    // units against a 5 s station): a then reads as b, so that error never shows as a loss, a gain, or a station over takt
+    const snap = (a, b) => Math.abs(a - b) <= 1e-9 * Math.abs(b) ? b : a;
+    const sane = t => t > 1e-300 && t < 1e300;   // a time that can be divided and multiplied without overflow
     let lastOee = null;
 
     Calc.create({
@@ -430,34 +438,36 @@ document.addEventListener('DOMContentLoaded', () => {
             if (v.good > v.total) throw Calc.fail('Good count cannot exceed total count.', 'good');
             const run = v.planned - v.down;                       // all times in seconds
             const A = run / v.planned;
-            const P = v.ict * v.total / run;
+            const net = snap(v.ict * v.total, run);               // the time the parts made take at the ideal cycle time
+            const P = net / run;
             const Q = v.good / v.total;
             const oee = A * P * Q;
             const theo = v.planned / v.ict;
+            if (![run, net, theo, oee].every(isFinite) || !(theo > 0)) throw Calc.fail('These values are out of range: the times and counts are too many orders of magnitude apart.', 'ict');
             // optional split of each loss into its two causes (the six big losses): each part must fit inside its total
-            const speedLoss = run - v.ict * v.total, rejects = v.total - v.good;
+            const speedLoss = run - net, rejects = v.total - v.good;
             if (v.setup > v.down) throw Calc.fail('Setup and adjustment time is part of the downtime, so it cannot be longer than the downtime.', 'setup');
             if (v.minor > Math.max(0, speedLoss) * (1 + 1e-9)) throw Calc.fail(speedLoss > 0
                 ? 'Idling and minor stops are part of the speed loss, so they cannot be longer than ' + mins(speedLoss) + ' (run time minus ideal cycle time × total count).'
                 : 'There is no speed loss to split: at the ideal cycle time, the parts made account for all of the run time.', 'minor');
-            if (v.startup > rejects) throw Calc.fail('Start-up rejects are part of the rejects, so they cannot be more than ' + fmt.num(rejects, 6) + ' (total count minus good count).', 'startup');
+            if (v.startup > rejects) throw Calc.fail('Start-up rejects are part of the rejects, so they cannot be more than ' + count(rejects, 6) + ' (total count minus good count).', 'startup');
             const badge = document.getElementById('oee-badge');
             const shownOee = Calc.roundSig(oee * 100, 3) / 100;   // judge the value as displayed, so an OEE shown as 85 % never reads "Below"
             if (P > 1) { badge.textContent = 'Performance above 100 %'; badge.className = 'badge badge-warn'; }   // the OEE is not a valid score to rate
             else if (shownOee >= 0.85) { badge.textContent = '≥ Nakajima’s 85 % ideal'; badge.className = 'badge badge-ok'; }
             else { badge.textContent = 'Below Nakajima’s 85 % ideal'; badge.className = 'badge'; }
-            lastOee = { planned: v.planned, run, net: v.total * v.ict, fp: v.good * v.ict, A, P, Q, oee,
+            lastOee = { planned: v.planned, run, net, fp: net * Q, A, P, Q, oee,
                 // the second cause of each pair, as time; NaN where that loss is not split
                 setup: v.setup, minor: v.minor, startup: v.startup * v.ict };
             return {
                 oee: pct(oee),
                 a: pct(A),
-                p: pct(P),
+                p: pctP(P),
                 'p-note': P > 1 ? 'Above 100 %: the ideal cycle time entered is longer than the process really takes, or the total count is wrong. Use the shortest proven cycle time.' : '',
                 q: pct(Q),
                 run: mins(run),
-                parts: fmt.num(v.good, 6) + ' of ' + fmt.num(theo, 4),
-                lost: fmt.num(Math.max(0, theo - v.good), 4) + ' parts'
+                parts: count(v.good, 6) + ' of ' + count(theo, 4),
+                lost: count(Math.max(0, theo - snap(v.good, theo)), 4) + ' parts'
             };
         },
         onError() {                             // no valid result: clear the waterfall left from the last one
@@ -496,7 +506,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : d < 0 ? '<div class="wf-why warn"><i class="gain"></i><span>' + mins(-d) + ' more than the run time: performance is above 100 %, so check the ideal cycle time and the count.</span></div>'
                 : '<div class="wf-why"><i class="' + g.cls + '"></i><span>' + (d > 0 ? '−' + mins(d) + ' (' + share(d) + ')' : 'No') + ' ' + g.loss + ': ' + g.why + '</span></div>';
             return '<li><div class="wf-head"><span class="wf-name">' + g.name + '</span><span class="wf-val">' + mins(g.t)
-                + (g.sym ? ' · ' + g.sym + ' = ' + pct(g.f) : '') + '</span></div>'
+                + (g.sym ? ' · ' + g.sym + ' = ' + (g.sym === 'P' ? pctP(g.f) : pct(g.f)) : '') + '</span></div>'
                 + '<div class="wf-track" aria-hidden="true">' + track + (i ? mark : '') + '</div>' + why + '</li>';
         }).join('');
         document.getElementById('oee-wf-sum').innerHTML = 'OEE = fully productive time ÷ planned production time = <b>'
@@ -604,6 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
         id: 'takt',
         compute(v) {
             const takt = v.avail / v.demand;                       // seconds per unit
+            if (!sane(takt)) throw Calc.fail('Available time ÷ customer demand is out of range.', 'demand');
             const u = v.stu === 'min' ? 'min' : 's', f = u === 'min' ? 60 : 1;   // the unit the station times are typed in
             const ft = (s, sig) => fmt.num(s / f, sig || 4) + ' ' + u;          // a time in that unit
             const typed = Calc.parseList(v.stations, 'stations');
@@ -616,8 +627,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (numbered || (rows.length > 1 && /\t/.test(v.stations) && rows.some(r => r.length > 1)))
                 throw Calc.fail('The pasted data have more than one column. Paste the cycle times only, as one row or one column, without station numbers.', 'stations');
             if (typed.some(t => !(t > 0))) throw Calc.fail('Station cycle times must be greater than zero.', 'stations');
-            const st = typed.map(t => t * f);                      // seconds
-            const pc = v.pct;                                      // planned cycle time in seconds; NaN when left blank
+            const pc = snap(v.pct, takt);                          // planned cycle time in seconds; NaN when left blank
+            if (isFinite(pc) && !sane(pc)) throw Calc.fail('Planned cycle time is out of range.', 'pct');
+            const st = typed.map(t => snap(snap(t * f, takt), pc));   // seconds
+            if (!st.every(sane)) throw Calc.fail('Station cycle times are out of range.', 'stations');
             const badge = document.getElementById('takt-badge');
             lastTakt = { takt, st, pc, f, u, ft };
             // Rother's starting point, 15 % under takt, shown in the empty planned-cycle-time box (in that box's unit; short enough for a phone)
@@ -639,21 +652,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (over.length) { badge.textContent = over.length + ' station' + (over.length > 1 ? 's' : '') + ' over takt'; badge.className = 'badge badge-bad'; }
             else { badge.textContent = 'All stations within takt'; badge.className = 'badge badge-ok'; }
             if (isFinite(pc) && pc <= takt) {
-                const above = st.map((t, i) => t > pc ? i + 1 : null).filter(Boolean);
+                const above = st.map((t, i) => t > pc ? i + 1 : null).filter(Boolean), need = Math.ceil(wc / pc - 1e-9);
                 out['pc-note'] = (!above.length ? 'Every station is within it. '
                     : above.length > 8 ? above.length + ' stations are above it. '
                     : 'Station' + (above.length > 1 ? 's ' + above.join(', ') + ' are' : ' ' + above[0] + ' is') + ' above it. ')
-                    + 'At this pace the line needs at least ' + Math.ceil(wc / pc - 1e-9) + ' stations.';
+                    + 'At this pace the line needs at least ' + count(need, 6) + ' station' + (need === 1 ? '' : 's') + '.';
             }
             return Object.assign(out, {
                 bneck: 'Station ' + (iMax + 1) + ' · ' + ft(tmax),
                 'bneck-note': tmax > takt ? ft(tmax - takt, 3) + ' over takt' + (over.length > 1 ? '; stations over takt: ' + over.join(', ') : '') + '.'
                     : ft(takt - tmax, 3) + ' of margin to takt.',
                 wc: ft(wc, 5),
-                nmin: Math.ceil(wc / takt - 1e-9) + ' (have ' + N + ')',
+                nmin: count(Math.ceil(wc / takt - 1e-9), 6) + ' (have ' + N + ')',
                 efft: pct(wc / (N * takt)),
                 effb: pct(wc / (N * tmax)) + ' · delay ' + pct(1 - wc / (N * tmax)),
-                cap: fmt.num(v.avail / tmax, 4) + ' units vs. ' + fmt.num(v.demand, 6) + ' demanded'
+                cap: count(v.avail / tmax, 4) + ' units vs. ' + count(v.demand, 6) + ' demanded'
             });
         },
         onError() { clearStations(); },   // no valid result: remove the chart left from the last one

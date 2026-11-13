@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const { fmt } = Calc;
     // [diffusivity in mm²/s, optical penetration depth at 1064 nm in nm (metals only; the alloys use their base metal)]
     const MATS = { cu: [117, 12], al: [97.1, 8], si: [89.2], ss304: [3.95, 21], ti64: [2.88, 21], fs: [0.834], boro: [0.65], sl: [0.53], water: [0.146], pmma: [0.11] };
-    const PRESET_DELTAS = ['8', '12', '21'];
+    const PRESET_DELTAS = [8, 12, 21];
     const matSel = document.getElementById('mat');
     const dIn = document.getElementById('D');
     const dUnit = document.getElementById('D-u');
@@ -301,12 +301,19 @@ document.addEventListener('DOMContentLoaded', () => {
         dUnit.value = 'mm²/s'; dUnit.dataset.prev = 'mm²/s';
         dIn.value = D;
         if (delta) { deltaUnit.value = 'nm'; deltaUnit.dataset.prev = 'nm'; deltaIn.value = delta; }
-        else if (deltaUnit.value === 'nm' && PRESET_DELTAS.includes(deltaIn.value.trim())) deltaIn.value = '';
+        else {
+            // compared as a length, so a preset depth still counts after its unit was changed (8 nm shown as 0.008 µm)
+            const nm = Calc.toSI('length', deltaUnit.value, Calc.parseNum(deltaIn.value)) * 1e9;
+            if (PRESET_DELTAS.some(p => Math.abs(nm - p) <= 1e-9 * p)) { deltaUnit.value = 'nm'; deltaUnit.dataset.prev = 'nm'; deltaIn.value = ''; }
+        }
     });
     dIn.addEventListener('input', () => { matSel.value = 'custom'; });
     deltaIn.addEventListener('input', () => { matSel.value = 'custom'; });
 
     const freq = f => fmt.si(f, 'Hz', 3);
+    // A ratio rounded to 12 digits, for the comparisons with a limit: unit factors are not exact in binary, so a diffusion
+    // length equal to the penetration depth, or a period equal to t_w, would otherwise land on either side by chance.
+    const clean = x => parseFloat(x.toPrecision(12));
 
     Calc.create({
         form: '#calc',
@@ -318,20 +325,20 @@ document.addEventListener('DOMContentLoaded', () => {
             const notes = [];
             if (isFinite(v.delta)) {
                 if (!(v.delta > 0)) throw Calc.fail('Optical penetration depth must be greater than zero.', 'delta');
-                const r = L / v.delta;
+                const r = clean(L / v.delta);
                 conf = r <= 1 ? 'Confined (L/δ = ' + fmt.num(r, 3) + ')' : 'Not confined (L/δ = ' + fmt.num(r, 3) + ')';
             }
             if (isFinite(v.f)) {
                 if (!(v.f > 0)) throw Calc.fail('Repetition rate must be greater than zero.', 'f');
-                const T = 1 / v.f, r = T / tw;
+                const T = 1 / v.f, r = clean(T / tw);
                 per = { html: fmt.si(T, 's', 3) + ' = ' + fmt.num(r, 3) + ' × t<sub>w</sub>' };
                 // r < 1: period shorter than the radius spreading time; 1–4: shorter than the full-diameter time d²/4D = 4 t_w
                 if (r < 1) { badge.textContent = 'Heat accumulation likely'; badge.className = 'badge badge-bad'; notes.push('Pulses arrive faster than heat can spread across the spot radius, so heat builds up from pulse to pulse.'); }
                 else if (r < 4) { badge.textContent = 'Borderline accumulation'; badge.className = 'badge badge-warn'; notes.push('Pulses arrive before heat has spread across the full spot diameter (four spreading times), so some heat can build up, especially when pulses overlap.'); }
                 else { badge.textContent = 'Heat dissipates between pulses'; badge.className = 'badge badge-ok'; }
-                if (v.tau >= T) notes.push('The pulse is longer than the time between pulses: check the pulse duration and repetition rate.');
+                if (clean(v.tau / T) >= 1) notes.push('The pulse lasts as long as the time between pulses or longer: check the pulse duration and repetition rate.');
             } else { badge.textContent = ''; badge.className = 'badge'; }
-            if (L > w) notes.push('During the pulse, heat spreads farther than the spot radius, so the heated zone is wider than the beam.');
+            if (clean(L / w) > 1) notes.push('During the pulse, heat spreads farther than the spot radius, so the heated zone is wider than the beam.');
             if (v.tau < 5e-12) notes.push('Below a few picoseconds in metals, electrons and the lattice are not in equilibrium, and hot electrons carry heat deeper than this classical estimate (two-temperature model).');
             note.textContent = notes.join(' '); noteRow.hidden = !notes.length;
             return {

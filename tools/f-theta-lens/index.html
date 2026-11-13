@@ -208,10 +208,10 @@
         <table class="ft-ex">
             <thead><tr><th class="num">Focal length</th><th class="num">Datasheet scan angle</th><th class="num">2f × datasheet angle (diagonal)</th><th class="num">Datasheet field</th><th class="num">θ to enter here (÷&nbsp;√2)</th><th class="num">Field side 2fθ</th></tr></thead>
             <tbody>
-                <tr><td class="num">100&nbsp;mm</td><td class="num">±28°</td><td class="num">97.7&nbsp;mm</td><td class="num">70&nbsp;×&nbsp;70&nbsp;mm</td><td class="num">±19.8°</td><td class="num">69.1&nbsp;mm</td></tr>
-                <tr><td class="num">160&nbsp;mm</td><td class="num">±20°</td><td class="num">111.7&nbsp;mm</td><td class="num">79&nbsp;×&nbsp;79&nbsp;mm</td><td class="num">±14.1°</td><td class="num">79.0&nbsp;mm</td></tr>
-                <tr><td class="num">160&nbsp;mm</td><td class="num">±28°</td><td class="num">156.4&nbsp;mm</td><td class="num">110.6&nbsp;×&nbsp;110.6&nbsp;mm</td><td class="num">±19.8°</td><td class="num">110.6&nbsp;mm</td></tr>
-                <tr><td class="num">254&nbsp;mm</td><td class="num">±25°</td><td class="num">221.7&nbsp;mm</td><td class="num">156.7&nbsp;×&nbsp;156.7&nbsp;mm</td><td class="num">±17.7°</td><td class="num">156.7&nbsp;mm</td></tr>
+                <tr><td class="num">100&nbsp;mm</td><td class="num">±28°</td><td class="num">97.7&nbsp;mm</td><td class="num">70&nbsp;×&nbsp;70&nbsp;mm</td><td class="num">±19.799°</td><td class="num">69.1&nbsp;mm</td></tr>
+                <tr><td class="num">160&nbsp;mm</td><td class="num">±20°</td><td class="num">111.7&nbsp;mm</td><td class="num">79&nbsp;×&nbsp;79&nbsp;mm</td><td class="num">±14.142°</td><td class="num">79.0&nbsp;mm</td></tr>
+                <tr><td class="num">160&nbsp;mm</td><td class="num">±28°</td><td class="num">156.4&nbsp;mm</td><td class="num">110.6&nbsp;×&nbsp;110.6&nbsp;mm</td><td class="num">±19.799°</td><td class="num">110.6&nbsp;mm</td></tr>
+                <tr><td class="num">254&nbsp;mm</td><td class="num">±25°</td><td class="num">221.7&nbsp;mm</td><td class="num">156.7&nbsp;×&nbsp;156.7&nbsp;mm</td><td class="num">±17.678°</td><td class="num">156.7&nbsp;mm</td></tr>
             </tbody>
         </table>
         <p>These are real catalog lenses, not generic examples. The focal length, scan angle, and field in each row are from the Thorlabs FTH-series specification table (see the references), checked against it in November 2026; the other three columns are computed here. The same table lists the scan lengths as 98, 111.7, 156.4, and 221.7&nbsp;mm, which is the computed diagonal to within its rounding. Scan heads are specified in optical angle instead: one compact head lists a typical scan angle of ±0.35&nbsp;rad (±20° optical) and a 10&nbsp;mm aperture.</p>
@@ -306,9 +306,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const side = 2 * v.f * th;
             const spot = 4 * v.m2 * v.wl * v.f / (Math.PI * v.d);
             const zr = Math.PI * spot * spot / (4 * v.m2 * v.wl);
-            const dof = 2 * zr * Math.sqrt((1 + v.tol / 100) ** 2 - 1);
+            const eps = v.tol / 100;
+            const dof = 2 * zr * Math.sqrt(eps * (2 + eps));   // √((1+ε)² − 1), without cancellation for a tiny ε
             const tmt = th < 1e-3 ? th ** 3 / 3 + 2 * th ** 5 / 15 : Math.tan(th) - th;   // tanθ − θ, series avoids cancellation at tiny angles
             const lsbAng = hasBits ? 2 * th / Math.pow(2, v.bits) : NaN;
+            // inputs near the floating-point limits overflow or underflow a result: say so instead of showing ∞ or 0
+            if (![side, side * side * 1e4, spot, zr, dof, side / spot, v.f * tmt].every(x => x > 0 && isFinite(x))) throw fail('A result is out of range. Check the input values and units.');
             const sideStr = fmt.si(side, 'm', 4), cut = sideStr.lastIndexOf(' ');
             dofLabel.textContent = 'Depth of focus, total (' + fmt.num(v.tol, 3) + ' % spot growth)';
             thetaNote.hidden = th <= 30 * Math.PI / 180;
