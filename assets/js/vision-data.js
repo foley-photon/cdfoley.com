@@ -11,7 +11,8 @@
    their data comes from a distributor's or camera maker's page (e.g. ICX655,
    IMX477, IMX708, OV5647), or the maker does not say whether the part comes
    in mono or color (SmartSens SC0xx/SC1xx/SC2xx/SC3xx/SC5xx HGS rows: listed
-   as both; Fairchild HWK4123: listed as mono). Line-scan, TDI, SWIR, time-of-flight, and SPAD
+   as both; Fairchild HWK4123: listed as mono). Where a maker's own documents disagree, the
+   row carries a short note, shown with its source. Line-scan, TDI, SWIR, time-of-flight, and SPAD
    parts are left out, and so are two interlaced analog-video CCDs with
    non-square pixels (Sony ICX428 and ICX429), because both calculators
    assume square pixels.
@@ -55,7 +56,8 @@
     };
 
     // [maker, family, rows]; each row: id, name, nx, ny, pitch (µm), shutter, format, tech, color, max fps,
-    // its bit depth, year, status, array basis, source[, extra search words]. The header explains the codes.
+    // its bit depth, year, status, array basis, source[, extra search words[, note where the maker's sources disagree]].
+    // The header explains the codes.
     var G = [
         ['Sony', 'Pregius S', [
             ['imx900', 'IMX900', 2048, 1536, 2.25, 'GS', '1/3.1″', 'SBSI', 'MC', 125, 8, 2023, 'A', 'rec', '@sony/flyer_industry/IMX900-AMR_Flyer.pdf'],
@@ -165,7 +167,8 @@
             ['imx464', 'IMX464', 2688, 1520, 2.9, 'RS', '1/1.8″', 'BSI', 'C', 90, null, 2022, 'A', 'rec', '@sony/flyer_security/IMX464LQR_LQR1_Flyer.pdf'],
             ['imx226', 'IMX226', 4000, 3000, 1.85, 'RS', '1/1.7″', 'BSI', 'MC', 40, 10, 2014, 'A', 'rec', '@sony/flyer_industry/IMX290_178_226_Flyer.pdf'],
             ['imx485', 'IMX485', 3840, 2160, 2.9, 'RS', '1/1.2″', 'BSI', 'C', 90, 10, 2019, '?', 'rec', '@sony/flyer_security/IMX485LQJ_Flyer.pdf'],
-            ['imx533', 'IMX533', 3011, 3011, 3.76, 'RS', '1″', 'BSI', 'MC', 75, 10, 2019, 'A', 'eff', '@sony/flyer_industry/IMX533CLK_Flyer.pdf'],
+            ['imx533', 'IMX533', 3011, 3011, 3.76, 'RS', '1″', 'BSI', 'MC', 76.35, 10, 2019, 'A', 'eff', '@sony/flyer_industry/IMX533CLK_Flyer.pdf', '',
+                'Sony’s selector lists 75 fps at 10 bit; the flyer gives 76.35. The flyer covers the mono IMX533CLK; Sony also lists a color version.'],
             ['imx294', 'IMX294', 3704, 2778, 4.63, 'RS', '4/3″', 'BSI', 'C', 60, null, 2017, 'A', 'rec', '@sony/flyer_security/IMX294CJK_Flyer.pdf'],
             ['imx571', 'IMX571', 6252, 4176, 3.76, 'RS', '1.8″', 'BSI', 'MC', 48, 11, 2019, 'A', 'eff', '@sony/flyer_industry/IMX571BLR-J_Flyer.pdf'],
             ['imx455', 'IMX455', 9576, 6388, 3.76, 'RS', '2.7″', 'BSI', 'MC', 21, 10, 2019, 'A', 'eff', '@sony/flyer_industry/IMX455ALK-K_Flyer.pdf']
@@ -338,7 +341,8 @@
             ['kaf0261', 'KAF-0261', 512, 512, 20, 'FF', null, 'CCD', 'M', null, null, null, 'EOL', 'act', '@onsemi/pdf/datasheet/kaf-0261-d.pdf'],
             ['kaf1603', 'KAF-1603', 1536, 1024, 9, 'FF', '1″', 'CCD', 'M', null, null, null, 'EOL', 'act', '@onsemi/pdf/datasheet/kaf-1603-d.pdf'],
             ['kaf3200', 'KAF-3200', 2184, 1472, 6.8, 'FF', '4/3″', 'CCD', 'M', null, null, null, 'EOL', 'act', '@onsemi/pdf/datasheet/kaf-3200-d.pdf'],
-            ['kaf8300', 'KAF-8300', 3326, 2504, 5.4, 'FF', '4/3″', 'CCD', 'MC', 2.9, null, null, 'EOL', 'act', '@onsemi/pdf/datasheet/kaf-8300-d.pdf'],
+            ['kaf8300', 'KAF-8300', 3326, 2504, 5.4, 'FF', '4/3″', 'CCD', 'MC', 1.9, null, null, 'EOL', 'act', '@onsemi/pdf/datasheet/kaf-8300-d.pdf', '',
+                'The datasheet gives no frame rate; 1.9 fps follows from its 526 ms full-frame readout at 28 MHz.'],
             ['kaf6303', 'KAF-6303', 3072, 2048, 9, 'FF', 'APS-H', 'CCD', 'M', null, null, null, 'EOL', 'act', '@onsemi/pdf/datasheet/kaf-6303-d.pdf'],
             ['kaf16200', 'KAF-16200', 4500, 3600, 6, 'FF', 'APS-H', 'CCD', 'MC', 1.23, null, null, 'EOL', 'act', '@onsemi/download/data-sheet/pdf/kaf-16200-d.pdf'],
             ['kaf1001', 'KAF-1001', 1024, 1024, 24, 'FF', 'APS-H', 'CCD', 'M', null, null, null, 'EOL', 'act', '@onsemi/pdf/datasheet/kaf-1001-d.pdf'],
@@ -378,7 +382,8 @@
             ['gsprint2001bsi', 'GSPRINT2001BSI', 1280, 1024, 20, 'GS', null, 'BSI', 'MC', 6400, 10, 2025, 'A', 'act', '@gpixel/pro_details_11313.html']
         ]],
         ['Gpixel', 'GSENSE', [
-            ['gsense2011', 'GSENSE2011', 2048, 1152, 6.5, 'RS', '1″', 'CMOS', 'MC', 668, null, 2015, '?', 'act', '@archive/20210624204909/https://www.gpixel.com/products/area-scan-en/gsense-series/gsense2011e/'],
+            ['gsense2011', 'GSENSE2011', 2048, 1152, 6.5, 'GS', '1″', 'CMOS', 'M', 653, 10, 2015, '?', 'act', '@archive/20210624204909/https://www.gpixel.com/products/area-scan-en/gsense-series/gsense2011e/', '',
+                'Rolling and global shutter. Gpixel gives 653 fps at 10 bit in global shutter and 83 fps at 12 bit in rolling-shutter HDR; its 2020 flyer’s introduction says up to 668 fps.'],
             ['gsense2020-fsi', 'GSENSE2020', 2048, 2048, 6.5, 'RS', '1.2″', 'CMOS', 'MC', 370, 10, 2015, '?', 'act', '@archive/20210624222341/https://www.gpixel.com/products/area-scan-en/gsense-series/gsense2020e/'],
             ['gsense2020', 'GSENSE2020BSI', 2048, 2048, 6.5, 'RS', '1.2″', 'BSI', 'M', 74, 11, 2017, 'A', 'act', '@gpixel/pro_details_1194.html'],
             ['gsense6504bsi', 'GSENSE6504BSI', 2048, 2048, 6.5, 'RS', '1.2″', 'BSI', 'M', 291, 12, 2025, 'A', 'act', '@gpixel/pro_details_11303.html'],
@@ -431,7 +436,8 @@
             ['jade-ev76c454', 'Jade 0.5M', 860, 640, 5.8, 'GS', '1/2.9″', 'CMOS', 'MC', 60, 8, null, 'A', 'act', 'https://flir.netx.net/file/asset/60275/original/attachment', 'EV76C454']
         ]],
         ['Teledyne e2v', 'Lince', [
-            ['lince-1m3', 'Lince 1M3', 1280, 1024, 10, 'GS', '1″', 'CMOS', 'M', 980, 12, null, '?', 'act', '@archive/20240615191133/https://imaging.teledyne-e2v.com/content/uploads/2019/08/2022-06-06_e2v_Lince-1M3_Spec-Sheet_web.pdf', 'L13M1VON'],
+            ['lince-1m3', 'Lince 1M3', 1280, 1024, 10, 'GS', '1″', 'CMOS', 'M', 980, 12, null, '?', 'act', '@archive/20240615191133/https://imaging.teledyne-e2v.com/content/uploads/2019/08/2022-06-06_e2v_Lince-1M3_Spec-Sheet_web.pdf', 'L13M1VON',
+                'The spec sheet states 1,244 × 1,024, but its 16.39 mm diagonal matches 1,280 × 1,024 at 10 µm, used here.'],
             ['lince-5m', 'Lince5M', 2560, 2048, 5, 'GS', '1″', 'CMOS', 'MC', 250, 12, 2013, 'A', 'act', '@teledyne/lince/?model=L181', 'L181'],
             ['lince-6m5', 'Lince6M5', 2560, 2560, 5, 'GS', '1″', 'CMOS', 'MC', 170, 12, null, 'A', 'act', '@teledyne/lince/?model=L6M1V5', 'L6M1V5'],
             ['lince-11m', 'Lince11M', 4480, 2496, 6, 'GS', null, 'CMOS', 'M', 609, 10, 2018, 'A', 'act', '@teledyne/lince/?model=EV2S11MB-CLV0500-T', 'EV2S11M EV2S11MB-CLV0500-T']
@@ -456,7 +462,8 @@
             ['ev76c570', 'Sapphire 2M', 1600, 1200, 4.5, 'GS', '1/1.8″', 'CMOS', 'MC', 60, 10, 2011, 'A', 'act', '@teledyne/sapphire/?model=EV76C570', 'EV76C570 EV76C570ABT-EQT EV76C570ACT-EQT']
         ]],
         ['Teledyne e2v', 'Snappy', [
-            ['snappy-2m', 'Snappy 2M', 1920, 1080, 2.8, 'GS', '1/2.9″', 'CMOS', 'MC', 80, 10, 2018, '?', 'act', '@archive/20240616071033/https://imaging.teledyne-e2v.com/content/uploads/2019/02/2022-06-08_e2v_Snappy-2M_Spec-Sheet_web.pdf', 'EV2S02MB-FM20100-T EV2S02MB-FM20300-T EV2S02MC-FM20100-T EV2'],
+            ['snappy-2m', 'Snappy 2M', 1920, 1080, 2.8, 'GS', '1/2.8″', 'CMOS', 'MC', 80, 10, 2018, '?', 'act', '@archive/20240616071033/https://imaging.teledyne-e2v.com/content/uploads/2019/02/2022-06-08_e2v_Snappy-2M_Spec-Sheet_web.pdf', 'EV2S02MB-FM20100-T EV2S02MB-FM20300-T EV2S02MC-FM20100-T EV2',
+                'The spec sheet’s table gives 1/2.8″ (used here) and its feature list 1/3″; the array is 6.17 mm across the diagonal.'],
             ['snappy-5m', 'Snappy 5M', 2560, 1936, 2.8, 'GS', '1/1.8″', 'CMOS', 'MC', 54, 10, 2018, '?', 'act', '@archive/20240414200706/https://imaging.teledyne-e2v.com/content/uploads/2019/02/2022-06-08_e2v_Snappy-5M_Spec-Sheet_web.pdf', 'EV2S05MB-FM20100-T EV2S05MB-FM20300-T EV2S05MC-FM20100-T EV2']
         ]],
         ['Teledyne e2v', 'Snappy Wide', [
@@ -489,7 +496,8 @@
         ]],
         ['ams OSRAM', 'Mira', [
             ['mira016', 'Mira016', 400, 400, 2.79, 'GS', '1/11.6″', 'SBSI', 'M', 360, 10, null, 'A', 'act', '@ams/ams-mira016-cmos-image-sensor'],
-            ['mira050', 'Mira050', 576, 768, 2.79, 'GS', '1/7″', 'SBSI', 'MC', 200, null, 2023, 'A', 'act', '@ams/ams-mira050-cmos-image-sensor'],
+            ['mira050', 'Mira050', 576, 768, 2.79, 'GS', '1/7″', 'SBSI', 'MC', 200, 10, 2023, 'A', 'act', 'https://look.ams-osram.com/m/6292d2e79c3e0bbf/original/Mira050-0-5-MP-NIR-enhanced-high-speed-global-shutter-image-sensor.pdf', '',
+                'From the datasheet (DS000743): 200 fps in 10-bit high-speed mode, 1/7″. The product page lists 120 fps and 1/6″.'],
             ['mira130', 'Mira130', 1080, 1280, 2.7, 'GS', '1/4″', 'CMOS', 'M', 120, 10, null, 'EOL', 'eff', '@ams/ams-mira130'],
             ['mira220', 'Mira220', 1600, 1400, 2.79, 'GS', '1/2.7″', 'SBSI', 'MC', 90, 12, 2022, 'A', 'act', '@ams/ams-mira220']
         ]],
@@ -610,7 +618,7 @@
                 shutter: shutter, format: r[6], width: w, height: h, diag: Math.hypot(w, h), mp: r[2] * r[3] / 1e6,
                 tech: r[7] === 'CCD' ? (shutter === 'ccd-fullframe' ? 'full-frame CCD' : 'interline CCD') : TECH[r[7]],
                 color: COLOR[r[8]], fps: r[9], fpsBits: r[10], year: r[11], status: STATUS[r[12]], basis: BASIS[r[13]],
-                src: r[14].replace(/^@(\w+)\//, function (m, k) { return URLS[k]; }), alt: r[15] || '',
+                src: r[14].replace(/^@(\w+)\//, function (m, k) { return URLS[k]; }), alt: r[15] || '', note: r[16] || '',
                 frameReadout: /frame readout/.test(g[1])
             };
             s.allAtOnce = shutters[shutter].allAtOnce && !s.frameReadout;

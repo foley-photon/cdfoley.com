@@ -137,6 +137,7 @@
                     <select id="sensor" name="sensor" class="input">
                         <option value="custom">Custom</option>
                     </select>
+                    <p class="hint" id="sensor-note" hidden></p>
                     <p class="hint"><span data-vd-count>392</span> area-scan sensors from <span data-vd-makers>ten</span> makers, grouped by maker and series. Each array is the maker’s recommended recording size where one is stated (what most cameras output by default), otherwise the effective or active array; camera makers sometimes crop further, so check the camera datasheet. To size a whole system, try the <a href="/tools/vision-system-configurator/">vision system configurator</a>.</p>
                 </div>
                 <div class="field-row">
@@ -347,6 +348,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-vd-makers]').forEach(e => { e.textContent = WORDS[V.makers.length] || V.makers.length; });
     const pitchIn = document.getElementById('pitch'), nxIn = document.getElementById('nx'), nyIn = document.getElementById('ny');
     const pitchUnit = pitchIn.parentElement.querySelector('select');
+    // a sensor whose maker documents disagree shows its note under the preset list
+    const sensorNote = document.getElementById('sensor-note');
+    const showNote = () => { const s = V.sensorById(sel.value); sensorNote.hidden = !(s && s.note); sensorNote.textContent = s && s.note ? s.name + ': ' + s.note : ''; };
+    sel.addEventListener('change', showNote);
     sel.addEventListener('change', () => {
         const s = V.sensorById(sel.value);
         if (!s) return;
@@ -364,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cur && same(cur)) return;
         const hit = V.sensors.find(same);
         const next = hit ? hit.id : 'custom';
-        if (sel.value !== next) { sel.value = next; picker.refresh(); }
+        if (sel.value !== next) { sel.value = next; picker.refresh(); showNote(); }
     };
     [pitchIn, nxIn, nyIn].forEach(inp => inp.addEventListener('input', syncPreset));
 
@@ -466,6 +471,7 @@ document.addEventListener('DOMContentLoaded', () => {
         onError() { limit.textContent = ''; limit.className = 'badge'; dofNote.textContent = ''; }   // no stale verdict or focus range beside blank results
     });
     syncPreset();   // the fields now hold the link's values
+    showNote();
 
     const STD = VisionData.focalLengths.map(x => x * 1e-3);   // the same series the vision system configurator picks from
     Calc.create({
