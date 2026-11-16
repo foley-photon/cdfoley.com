@@ -195,7 +195,7 @@
         ]],
         ['Sony', 'Stacked back-illuminated (no brand)', [
             ['imx708', 'IMX708', 4608, 2592, 1.4, 'RS', null, 'SBSI', 'C', null, null, 2023, '?', 'act', 'https://www.raspberrypi.com/documentation/accessories/camera.html'],
-            ['imx477', 'IMX477', 4056, 3040, 1.55, 'RS', '1/2.3″', 'SBSI', 'C', 40, null, 2020, '?', 'act', '@archive/2019/https://www.sony-semicon.co.jp/products_en/IS/sensor2/products/index.html'],
+            ['imx477', 'IMX477', 4056, 3040, 1.55, 'RS', '1/2.3″', 'SBSI', 'C', 40, null, 2018, '?', 'act', '@archive/20181218193712/https://www.sony-semicon.co.jp/products_en/IS/sensor2/products/index.html'],
             ['imx06a', 'IMX06A', 8192, 6144, 1.6, 'RS', '1/0.98″', 'SBSI', 'MC', 30, null, 2025, 'A', 'eff', '@sony/flyer_industry/IMX06A-AJ1R-J_Flyer.pdf']
         ]],
         ['Sony', 'CMOS (no brand)', [
@@ -381,7 +381,7 @@
             ['gsense2011', 'GSENSE2011', 2048, 1152, 6.5, 'RS', '1″', 'CMOS', 'MC', 668, null, 2015, '?', 'act', '@archive/20210624204909/https://www.gpixel.com/products/area-scan-en/gsense-series/gsense2011e/'],
             ['gsense2020-fsi', 'GSENSE2020', 2048, 2048, 6.5, 'RS', '1.2″', 'CMOS', 'MC', 370, 10, 2015, '?', 'act', '@archive/20210624222341/https://www.gpixel.com/products/area-scan-en/gsense-series/gsense2020e/'],
             ['gsense2020', 'GSENSE2020BSI', 2048, 2048, 6.5, 'RS', '1.2″', 'BSI', 'M', 74, 11, 2017, 'A', 'act', '@gpixel/pro_details_1194.html'],
-            ['gsense6504bsi', 'GSENSE6504BSI', 2048, 2048, 6.5, 'RS', '1.2″', 'BSI', 'M', 300, 12, 2025, 'A', 'act', '@gpixel/pro_details_11303.html'],
+            ['gsense6504bsi', 'GSENSE6504BSI', 2048, 2048, 6.5, 'RS', '1.2″', 'BSI', 'M', 291, 12, 2025, 'A', 'act', '@gpixel/pro_details_11303.html'],
             ['gsense6510bsi', 'GSENSE6510BSI', 3200, 3200, 6.5, 'RS', '1.9″', 'BSI', 'M', 500, 8, 2024, 'A', 'act', '@gpixel/pro_details_11256.html'],
             ['gsense3243bsi', 'GSENSE3243BSI', 8192, 5232, 3.2, 'RS', '1.9″', 'BSI', 'M', 100, 14, 2024, 'A', 'act', '@gpixel/pro_details_11250.html'],
             ['gsense400-fsi', 'GSENSE400', 2048, 2048, 11, 'RS', '2″', 'CMOS', 'M', 48, 12, 2014, '?', 'act', '@archive/20210624204012/https://www.gpixel.com/products/area-scan-en/gsense-series/gsense400fsi/'],
@@ -414,7 +414,7 @@
             ['emerald-10m', 'Emerald 10M', 4096, 2460, 2.8, 'GS', '1″', 'CMOS', 'MC', 80, 10, null, '?', 'act', '@archive/20240616075337/https://imaging.teledyne-e2v.com/content/uploads/2019/01/2022-06-06_e2v_Emerald-8.9M-10MV_Spec-Sheet_web.pdf', 'EV2S10M EV2S10MB-CLV0151-T EV2S10MB-CLV0351-T EV2S10MC-CLV01'],
             ['emerald-12m', 'Emerald 12M', 4096, 3072, 2.8, 'GS', '1″', 'CMOS', 'MC', 63, 10, 2016, '?', 'act', '@archive/20211015233517/https://imaging.teledyne-e2v.com/content/uploads/2019/01/2021-09-03_e2v_Emerald_12-16M_Spec-Sheet_web.pdf', 'EV2S12M EV2S12MB-CLV0151-T EV2S12MB-CLV0351-T EV2S12MC-CLV01'],
             ['emerald-16m', 'Emerald 16M', 4096, 4096, 2.8, 'GS', '1″', 'CMOS', 'MC', 47, 10, 2016, '?', 'act', '@archive/20211015233517/https://imaging.teledyne-e2v.com/content/uploads/2019/01/2021-09-03_e2v_Emerald_12-16M_Spec-Sheet_web.pdf', 'EV2S16M EV2S16MB-CLV0151-T EV2S16MB-CLV0351-T EV2S16MC-CLV01'],
-            ['emerald-36m', 'Emerald 36M', 6144, 6144, 2.5, 'GS', '4/3″', 'CMOS', 'MC', 87, 10, 2020, 'A', 'act', '@teledyne/emerald/?model=EV2S36MB-CLV0650-T', 'EV2S36M EV2S36MB-CLV0350-T EV2S36MB-CLV0650-T EV2S36MC-CLV03'],
+            ['emerald-36m', 'Emerald 36M', 6144, 6144, 2.5, 'GS', '4/3″', 'CMOS', 'MC', 85, 10, 2020, 'A', 'act', '@teledyne/emerald/?model=EV2S36MB-CLV0650-T', 'EV2S36M EV2S36MB-CLV0350-T EV2S36MB-CLV0650-T EV2S36MC-CLV03'],
             ['emerald-67m', 'Emerald 67M', 8192, 8192, 2.5, 'GS', 'APS-C', 'CMOS', 'MC', 65, 10, 2018, 'A', 'act', '@teledyne/emerald/?model=EV2S67MB-CLV0650-T', 'EV2S67M EV2S67MB-CLV0350-T EV2S67MB-CLV0650-T EV2S67MC-CLV03']
         ]],
         ['Teledyne e2v', 'Emerald Gen2', [
