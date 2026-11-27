@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbit Pinball: Free 3D Space Pinball Game Online</title>
-<meta name="description" content="Play a free 3D space pinball game online: complete missions on a grand tour of the solar system, with multiball, three table levels, and achievements. No ads.">
+<meta name="description" content="Free 3D space pinball online: two ramps, an orbit loop, a ball lock and multiball on a widebody table, with missions on a grand tour of the solar system. No ads.">
 <link rel="canonical" href="https://cdfoley.com/games/pinball/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Casey D. Foley, PhD">
 <meta property="og:title" content="Orbit Pinball">
-<meta property="og:description" content="Play a free 3D space pinball game online: complete missions on a grand tour of the solar system, with multiball, three table levels, and achievements. No ads.">
+<meta property="og:description" content="Free 3D space pinball online: two ramps, an orbit loop, a ball lock and multiball on a widebody table, with missions on a grand tour of the solar system. No ads.">
 <meta property="og:url" content="https://cdfoley.com/games/pinball/">
 <meta property="og:image" content="https://cdfoley.com/assets/img/og/game-pinball.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Orbit Pinball: 3D Space Pinball. Play a free 3D space pinball game online: complete missions on a grand tour of the solar system, with multiball, three table levels, and achievements. No ads.">
+<meta property="og:image:alt" content="Orbit Pinball: 3D Space Pinball. Free 3D space pinball online: two ramps, an orbit loop, a ball lock and multiball on a widebody table, with missions on a grand tour of the solar system. No ads.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,12 +23,26 @@
 <script src="/assets/js/site.js"></script>
 <script src="/assets/js/games.js"></script>
 <style>
-    /* Layout: the table and the scoreboard side by side, centered as a group. games.js keeps the whole block on screen. */
-    .pb { display: flex; justify-content: center; align-items: flex-start; gap: 1rem; }
-    .pb-main { flex: 0 1 auto; min-width: 0; }
+    /* Layout: a dark cabinet across the window, with the table and, beside it, a console that carries the title and
+       the scoreboard. The script sizes the table so the whole cabinet fits the window below the site header. */
+    .pb-page { padding-top: 0.5rem; }
+    .pb-page .game-play { padding: 0 clamp(6px, 1vw, 14px); }
+    .pb { display: flex; justify-content: center; align-items: stretch; gap: clamp(10px, 1.2vw, 18px); padding: clamp(6px, 0.7vw, 12px);
+        border-radius: 18px; border: 1px solid #2e1d5e; color: #e2e8f0;
+        background: radial-gradient(90% 120% at 35% 0%, #1c1446 0%, #0b0d20 55%, #05060d 100%);
+        box-shadow: 0 18px 50px -24px rgba(15, 8, 40, .75), inset 0 1px 0 rgba(255, 255, 255, .05); }
+    .pb-main { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; }
     .pb-stage { position: relative; margin: 0 auto; }
-    #table { display: block; border-radius: var(--radius-lg); background: #04060d; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; }
+    #table { display: block; border-radius: 14px; background: #04050c; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; }
     #table:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+    .pb-side { flex: 0 0 clamp(244px, 20vw, 320px); min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+    .pb-intro { display: grid; gap: 0.35rem; padding: 0.2rem 0.15rem 0; }
+    .pb-intro .breadcrumbs { margin: 0; font-size: 0.78rem; color: #a5b4c8; }
+    .pb-intro .breadcrumbs a { color: #c4b5fd; }
+    .pb-intro .breadcrumbs a:hover { color: #f5f3ff; }
+    .pb-intro .breadcrumbs li + li::before { color: #4c3b80; }
+    .pb-intro h1 { margin: 0; font-size: clamp(1.2rem, 1.5vw, 1.6rem); line-height: 1.15; color: #f5f3ff; letter-spacing: -0.01em; }
+    .pb-intro .lede { margin: 0; font-size: 0.85rem; line-height: 1.45; color: #b9b4d9; }
     .pb-overlay { background: rgba(4, 6, 13, .74); color: #e2e8f0; backdrop-filter: none; }
     .pb-overlay p { color: #cbd5e1; }
     .pb-overlay h2 { color: #f5f3ff; }
@@ -38,18 +52,31 @@
     .pb-level { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: #cbd5e1; }
     .pb-level select { min-height: 36px; max-width: 100%; padding: 0.25rem 0.4rem; border: 1px solid #6d28d9; border-radius: var(--radius-sm); background: #160f2e; color: #f5f3ff; font: inherit; font-size: 0.85rem; }
     .pb-new { color: #fbbf24 !important; font-weight: 700; }
-    .pb-hud { flex: 0 0 250px; min-width: 0; background: #0a0d1c; color: #e2e8f0; border: 1px solid #3b0764; border-radius: var(--radius-lg); padding: 1rem; display: grid; gap: 0.8rem; box-shadow: inset 0 0 30px rgba(124, 58, 237, .18); }
-    .pb-score { font: 700 2rem/1 var(--mono); color: #fbbf24; text-shadow: 0 0 12px rgba(251, 191, 36, .45); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+    /* The console: a lit score display, the ball and bonus, the buttons, the mission with its progress, the table's
+       status lights, the message line, and the high score */
+    .pb-hud { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.7rem; align-content: start; padding: 0.9rem;
+        background: linear-gradient(180deg, #0f1230 0%, #090b1b 100%); border: 1px solid #3b2a70; border-radius: 14px;
+        box-shadow: inset 0 0 34px rgba(124, 58, 237, .16), inset 0 1px 0 rgba(255, 255, 255, .06); }
+    .pb-score { flex: 1 1 auto; min-width: 0; padding: 0.35rem 0.6rem; border-radius: 9px; background: #04050c; border: 1px solid #2b2150; box-shadow: inset 0 2px 10px rgba(0, 0, 0, .8);
+        font: 700 2rem/2.2rem var(--mono); color: #fcd34d; text-align: right; text-shadow: 0 0 12px rgba(251, 191, 36, .55); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; overflow: hidden; }
     .pb-label { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a78bfa; margin-bottom: 0.15rem; }
     .pb-row { display: flex; justify-content: space-between; gap: 0.8rem; font-size: 0.9rem; color: #cbd5e1; }
     .pb-row b, .pb-best b { font-family: var(--mono); color: #f8fafc; }
     .pb-mission { border-top: 1px solid #2e1065; border-bottom: 1px solid #2e1065; padding: 0.6rem 0; }
     #mission { font-weight: 700; font-size: 1.1rem; color: #f0abfc; }
-    #goal { min-height: 2.6em; line-height: 1.3; font-size: 0.88rem; color: #cbd5e1; }   /* two lines, so a longer goal does not move the buttons */
-    .pb-msg { height: 3.9em; overflow: hidden; font: 600 0.9rem/1.3 var(--mono); color: #22d3ee; }   /* three lines, always: the buttons under it never move */
+    #goal { min-height: 2.6em; line-height: 1.3; font-size: 0.88rem; color: #cbd5e1; }   /* two lines, so a longer goal does not move what is under it */
+    .pb-bar { height: 6px; margin-top: 0.35rem; border-radius: 3px; background: #1b1640; overflow: hidden; }
+    .pb-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #a855f7, #22d3ee); transition: width .3s; }
+    .pb-stat { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .pb-stat li { font: 700 0.68rem/1 var(--font); letter-spacing: 0.08em; text-transform: uppercase; padding: 0.32rem 0.5rem; border-radius: 999px; border: 1px solid #2e2458; color: #6f6a99; background: #0a0b1a; }
+    .pb-stat li.on { color: #06121a; background: #22d3ee; border-color: #67e8f9; box-shadow: 0 0 12px rgba(34, 211, 238, .45); }
+    .pb-stat #st-kick.on { background: #fb923c; border-color: #fdba74; box-shadow: 0 0 12px rgba(251, 146, 60, .45); }
+    .pb-stat #st-shield.on { background: #4ade80; border-color: #86efac; box-shadow: 0 0 12px rgba(74, 222, 128, .45); }
+    .pb-stat #st-mb.on { background: #f472b6; border-color: #f9a8d4; box-shadow: 0 0 12px rgba(244, 114, 182, .5); }
+    .pb-msg { height: 3.9em; overflow: hidden; font: 600 0.9rem/1.3 var(--mono); color: #22d3ee; }   /* three lines, always: nothing under it moves */
     .pb-best { font-size: 0.85rem; color: #a5b4c8; }
     .pb-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .pb-mission, .pb-msg, .pb-best { order: 1; }   /* the buttons sit under the score, high in the panel: in view on a laptop's first screen */
+    .pb-mission, .pb-stat, .pb-msg, .pb-best { order: 1; }   /* the buttons sit under the score, high in the console */
     .pb-btns button { flex: 1 1 auto; font: 600 0.8rem var(--font); padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid #4c1d95; background: #160f2e; color: #e9d5ff; cursor: pointer; }
     .pb-btns button:hover { background: #2e1065; }
     .pb-btns button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
@@ -63,7 +90,7 @@
     .pb-ov-note { font-size: 0.85rem; }
     /* Missions and records card: the list scrolls, the button stays in view */
     .pb-rules { justify-content: flex-start; overflow: hidden; gap: 0.5rem; background: rgba(4, 6, 13, .95); }
-    .pb-rules-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; width: 100%; max-width: 23rem; display: grid; gap: 0.45rem; align-content: start; text-align: left; }
+    .pb-rules-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; width: 100%; max-width: 26rem; display: grid; gap: 0.45rem; align-content: start; text-align: left; }
     .pb-rules-body:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
     .pb-rules h3 { margin: 0.35rem 0 0; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a78bfa; }
     .pb-rules ol, .pb-ach { list-style: none; margin: 0; padding: 0; font-size: 0.86rem; color: #cbd5e1; }
@@ -82,7 +109,7 @@
     .pb-pad button { border-radius: 14px; border: 1px solid #4c1d95; background: #160f2e; color: #e9d5ff; font: 700 1rem var(--font); touch-action: none; user-select: none; -webkit-user-select: none; }
     .pb-pad button:active, .pb-pad button.on { background: #6d28d9; color: #fff; }
     @media (pointer: coarse) {
-        .pb-main { display: grid; grid-template-columns: 1fr 2fr; grid-template-areas: "stage stage" "l r"; gap: 0.5rem; }
+        .pb-main { display: grid; grid-template-columns: 1fr 2fr; grid-template-areas: "stage stage" "l r"; gap: 0.5rem; align-content: center; }
         .pb-stage { grid-area: stage; }
         .pb-pad { display: flex; gap: 0.5rem; }
         .pb-pad-l { grid-area: l; } .pb-pad-r { grid-area: r; }
@@ -91,34 +118,68 @@
         .pb-full { width: 40px; height: 40px; }
         .pb-level select { min-height: 40px; }
     }
-    /* A narrow window held upright: the scoreboard becomes a compact bar above the table, which shows the mission and messages */
-    @media (max-width: 699px) and (orientation: portrait), (max-width: 699px) and (min-height: 561px) {
-        .pb { flex-direction: column; align-items: stretch; gap: 0.5rem; }
-        .pb-hud { order: -1; flex: none; grid-template-columns: auto 1fr; align-items: center; gap: 0.4rem 0.8rem; padding: 0.5rem 0.7rem; }
-        .pb-score { font-size: 1.45rem; }
-        .pb-row { justify-content: flex-end; }
-        .pb-mission, .pb-msg, .pb-best { display: none; }
+    /* Full screen: the cabinet fills the screen; the title stays, the breadcrumbs and the introduction go */
+    #play:fullscreen { background: #04050c; padding: 8px; }
+    #play:fullscreen > .pb { width: 100%; }
+    #play:fullscreen .pb-intro .breadcrumbs, #play:fullscreen .pb-intro .lede { display: none; }
+    #play:-webkit-full-screen { background: #04050c; padding: 8px; }
+    #play:-webkit-full-screen > .pb { width: 100%; }
+    #play.game-focus { background: #04050c; }
+    #play.game-focus > .pb { width: 100%; }
+    #play.game-focus .pb-intro .breadcrumbs, #play.game-focus .pb-intro .lede { display: none; }
+    /* A narrow window, or a tablet held upright: the title and a compact scoreboard bar above the table, which then
+       shows the mission and the messages itself */
+    @media (max-width: 1100px) and (orientation: portrait), (max-width: 699px) and (min-height: 561px) {
+        .pb { flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 6px; border-radius: 14px; }
+        .pb-side { order: -1; flex: none; gap: 0.45rem; }
+        .pb-intro { padding: 0.1rem 0.2rem 0; gap: 0.2rem; }
+        .pb-intro h1 { font-size: 1.15rem; }
+        .pb-intro .lede { font-size: 0.8rem; line-height: 1.35; }
+        .pb-hud { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.4rem 0.8rem; padding: 0.5rem 0.7rem; }
+        .pb-score { font-size: 1.4rem; line-height: 1.55rem; }
+        .pb-row { flex-direction: column; align-items: flex-end; gap: 0; font-size: 0.8rem; line-height: 1.2; white-space: nowrap; }   /* ball over bonus: the score gets the width */
+        .pb-mission, .pb-msg, .pb-best, .pb-stat { display: none; }
         .pb-btns { grid-column: 1 / -1; flex-wrap: nowrap; gap: 0.3rem; }   /* one row of buttons */
         .pb-btns button { min-width: 0; padding: 0.45rem 0.35rem; font-size: 0.78rem; }
         .pb-main { align-self: center; }
     }
-    /* A phone held sideways: a narrow scoreboard, and the flipper buttons beside the table */
+    /* A phone held sideways: a narrow console with just the title, and the flipper buttons beside the table */
     @media (orientation: landscape) and (max-height: 560px) {
-        .pb { gap: 0.6rem; }
-        .pb-hud { flex-basis: 196px; padding: 0.55rem 0.7rem; gap: 0.4rem; }
-        .pb-score { font-size: 1.45rem; }
+        .pb { gap: 0.6rem; padding: 4px; border-radius: 12px; }
+        .pb-side { flex-basis: 200px; gap: 0.4rem; }
+        .pb-intro .breadcrumbs, .pb-intro .lede { display: none; }
+        .pb-intro h1 { font-size: 0.95rem; }
+        .pb-hud { padding: 0.55rem 0.7rem; gap: 0.4rem; }
+        .pb-score { font-size: 1.4rem; line-height: 1.55rem; }
         .pb-mission { padding: 0.35rem 0; }
         #mission { font-size: 0.95rem; }
         #goal, .pb-row { font-size: 0.8rem; }
-        .pb-msg { font-size: 0.76rem; }
-        .pb-btns button { flex: 1 1 40%; padding: 0.45rem 0.3rem; font-size: 0.78rem; }
+        .pb-msg { font-size: 0.7rem; line-height: 1.25; height: 5em; }   /* four short lines (three on a shorter screen, below) */
+        .pb-stat, .pb-best, .pb-mission .pb-label { display: none; }
+        .pb-hud { gap: 0.3rem; }
+        #goal { min-height: 0; }
+        .pb-btns { gap: 0.3rem; }
+        .pb-btns button { flex: 1 1 40%; padding: 0.35rem 0.3rem; font-size: 0.78rem; }
     }
+    @media (orientation: landscape) and (max-height: 370px) { .pb-msg { height: 3.75em; } }
+    /* A laptop screen with little height: a tighter console, so it is no taller than the table */
+    @media (min-width: 700px) and (max-height: 820px) and (min-height: 561px) {
+        .pb-intro { gap: 0.25rem; }
+        .pb-intro .lede { font-size: 0.8rem; line-height: 1.4; }
+        .pb-side { gap: 0.55rem; }
+        .pb-hud { gap: 0.5rem; padding: 0.75rem; }
+        .pb-mission { padding: 0.45rem 0; }
+    }
+    @media (min-width: 700px) and (max-height: 740px) and (min-height: 561px) { .pb-intro .lede { display: none; } }   /* the message line keeps its three lines */
     @media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
         .pb-main { grid-template-columns: auto auto auto; grid-template-areas: "l stage r"; align-items: stretch; gap: 0.6rem; }
         .pb-pad { flex-direction: column; width: 84px; }
         .pb-pad button { height: auto; }
         #t-right { order: -1; flex-grow: 2; }
     }
+    @media (prefers-reduced-motion: reduce) { .pb-bar i { transition: none; } }
+    .pb-help { max-width: 1000px; margin-top: 1.6rem; margin-bottom: 1rem; }
+    .pb-help h2 { font-size: 1.2rem; color: var(--text); }
     .mission-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
     .mission-table th, .mission-table td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); }
 </style>
@@ -130,7 +191,7 @@
    "@type": "VideoGame",
    "name": "Orbit Pinball",
    "url": "https://cdfoley.com/games/pinball/",
-   "description": "Play a free 3D space pinball game online: complete missions on a grand tour of the solar system, with multiball, three table levels, and achievements. No ads.",
+   "description": "Free 3D space pinball online: two ramps, an orbit loop, a ball lock and multiball on a widebody table, with missions on a grand tour of the solar system. No ads.",
    "genre": "Pinball",
    "gamePlatform": "Web browser",
    "playMode": "SinglePlayer",
@@ -180,13 +241,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <div id="site-header"></div>
 
-<main id="main" class="wrap page">
-    <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/games/">Games</a></li><li aria-current="page">Orbit Pinball</li></ol></nav>
-    <header class="page-head" style="margin-bottom:1rem">
-        <h1>Orbit Pinball: 3D Space Pinball</h1>
-        <p class="lede">A 3D space pinball table. Launch the ball, keep it in play, and complete a mission at each planet on a grand tour of the solar system.</p>
-    </header>
-
+<main id="main" class="page pb-page">
     <div class="game-play" id="play">
         <div class="pb" id="pb">
             <div class="pb-main" id="pb-main">
@@ -208,7 +263,7 @@
                         <h2 id="rules-title">Missions and records</h2>
                         <div class="pb-rules-body" id="rules-body" tabindex="0" aria-label="Missions, records, and achievements">
                             <ol id="rules-list"></ol>
-                            <p class="pb-ov-note">Bumpers, slings, targets, and lanes add to the end-of-ball bonus; the top lanes multiply it. The shield light returns a drained ball.</p>
+                            <p class="pb-ov-note">Ramps light the lock at the Event Horizon: lock two balls for a three-ball multiball, then shoot the ramps for jackpots. Both Flare targets light the kickback. Shots made within a few seconds of each other score a combo.</p>
                             <h3>Records</h3>
                             <p class="pb-ov-note" id="rec-line"></p>
                             <h3 id="ach-head">Achievements</h3>
@@ -219,21 +274,31 @@
                 </div>
                 <div class="pb-pad pb-pad-r" id="pad-r"><button type="button" id="t-launch">Launch</button><button type="button" id="t-right" aria-label="Right flipper">Flip ▶</button></div>
             </div>
-            <aside class="pb-hud" aria-label="Scoreboard">
-                <div class="pb-top"><div class="pb-score" id="score">0</div><button type="button" class="pb-full" id="full"></button></div>
-                <div class="pb-row"><span>Ball <b id="ball">–</b> <span id="of">of 3</span></span><span>Bonus ×<b id="mult">1</b></span></div>
-                <div class="pb-mission"><div class="pb-label">Mission</div><div id="mission">Moon</div><div id="goal">Hit the pop bumpers</div></div>
-                <div class="pb-msg" id="msg" aria-live="polite"></div>
-                <div class="pb-best">High score, <span id="best-level">Normal</span> <b id="best">0</b></div>
-                <div class="pb-btns"><button type="button" id="new">New game</button><button type="button" id="pause">Pause</button><button type="button" id="rules-open" aria-haspopup="dialog">Missions</button><button type="button" id="sound">Sound on</button></div>
-            </aside>
+            <div class="pb-side" id="pb-side">
+                <header class="pb-intro">
+                    <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/games/">Games</a></li><li aria-current="page">Orbit Pinball</li></ol></nav>
+                    <h1>Orbit Pinball: 3D Space Pinball</h1>
+                    <p class="lede">A widebody 3D space pinball table with two ramps, an orbit loop, a spinner, and a ball lock. Complete a mission at each planet on a grand tour of the solar system.</p>
+                </header>
+                <aside class="pb-hud" aria-label="Scoreboard">
+                    <div class="pb-top"><div class="pb-score" id="score">0</div><button type="button" class="pb-full" id="full"></button></div>
+                    <div class="pb-row"><span>Ball <b id="ball">–</b> <span id="of">of 3</span></span><span>Bonus ×<b id="mult">1</b></span></div>
+                    <div class="pb-mission"><div class="pb-label">Mission</div><div id="mission">Moon</div><div id="goal">Hit the pop bumpers</div><div class="pb-bar" aria-hidden="true"><i id="bar"></i></div></div>
+                    <ul class="pb-stat" aria-label="Table status"><li id="st-lock">Lock 0/2</li><li id="st-kick">Kickback</li><li id="st-shield">Shield</li><li id="st-mb">Multiball</li></ul>
+                    <div class="pb-msg" id="msg" aria-live="polite"></div>
+                    <div class="pb-best">High score, <span id="best-level">Normal</span> <b id="best">0</b></div>
+                    <div class="pb-btns"><button type="button" id="new">New game</button><button type="button" id="pause">Pause</button><button type="button" id="rules-open" aria-haspopup="dialog">Missions</button><button type="button" id="sound">Sound on</button></div>
+                </aside>
+            </div>
         </div>
     </div>
 
-    <section class="game-help" style="max-width:940px;margin:1.6rem auto 0">
-        <h2 style="font-size:1.2rem;color:var(--text)">How to play</h2>
-        <p><strong>Flippers:</strong> <kbd>Z</kbd>, <kbd>←</kbd>, or <kbd>Left Shift</kbd> for the left; <kbd>/</kbd>, <kbd>→</kbd>, or <kbd>Right Shift</kbd> for the right. On a touch screen, tap the left or right half of the table, or use the buttons. <strong>Launch:</strong> hold <kbd>Space</kbd> or <kbd>↓</kbd> (or the Launch button) to pull the plunger back and release to fire; the longer you hold, the harder the shot. <strong>Nudge:</strong> <kbd>↑</kbd> or <kbd>N</kbd> shoves the table; nudge too often and it tilts, the flippers go dead, and the ball’s bonus is lost. <kbd>P</kbd> or <kbd>Esc</kbd> pauses; on a touch screen, tap the paused table to resume. The square button shows the table full screen; leaving full screen pauses the game.</p>
-        <p><strong>Shield:</strong> for the first seconds after a launch (10 on Normal), a drained ball is sent back once; while the shield light glows after a multiball starts, every drained ball comes back. <strong>Top lanes:</strong> roll through all three to raise the end-of-ball bonus multiplier (up to 5×); the flippers shift which lanes are lit. <strong>Wormhole:</strong> the hole on the right captures the ball and fires it back toward the bumpers. Reaching Jupiter and Pluto starts a two-ball multiball. The <strong>Missions</strong> button shows the tour and your progress, your records, and your achievements.</p>
+    <section class="game-help wrap pb-help">
+        <h2>How to play</h2>
+        <p><strong>Flippers:</strong> <kbd>Z</kbd>, <kbd>←</kbd>, or <kbd>Left Shift</kbd> for the left; <kbd>/</kbd>, <kbd>→</kbd>, or <kbd>Right Shift</kbd> for the right. On a touch screen, tap the left or right half of the table, or use the buttons. <strong>Launch:</strong> hold <kbd>Space</kbd> or <kbd>↓</kbd> (or the Launch button) to pull the plunger back and release to fire; the longer you hold, the harder the shot. <strong>Nudge:</strong> <kbd>↑</kbd> or <kbd>N</kbd> shoves the table; nudge too often and it tilts: the flippers go dead, nothing scores, and the ball’s bonus is lost. <kbd>P</kbd> or <kbd>Esc</kbd> pauses; on a touch screen, tap the paused table to resume. The square button shows the table full screen; leaving full screen pauses the game.</p>
+        <p><strong>Skill shot:</strong> one of the three top lanes blinks when a ball waits at the plunger; the flippers move it. Plunge so the ball drops through the blinking lane: about half strength reaches the top lanes. A full plunge sends the ball around the top and down the left orbit. <strong>Top lanes:</strong> roll through all three to raise the end-of-ball bonus multiplier (up to 5×); the flippers shift which lanes are lit.</p>
+        <p><strong>Shots:</strong> the <strong>Comet Ramp</strong> (left) and the <strong>Gravity Assist Ramp</strong> (right) carry the ball up over the table and drop it back into an inlane, so a made ramp comes straight back to a flipper; a weak shot rolls back down. The <strong>orbit loop</strong> runs around the top of the table: shoot either side and the ball comes down the other, through the <strong>Pulsar spinner</strong> on the left. The <strong>Event Horizon</strong> in the middle pulls in a ball that rolls close by, captures it, and fires it back toward the pop bumpers. Lit arrows in front of each shot show what scores for the current mission, the lock, or a jackpot. Two shots within a few seconds of each other score a combo.</p>
+        <p><strong>Lock and multiball:</strong> either ramp lights the lock; shoot the Event Horizon to lock a ball. Lock two balls to start a three-ball multiball, and shoot the ramps for jackpots while it runs. Reaching Jupiter and Pluto starts a two-ball multiball as well. <strong>Asteroid Belt:</strong> the three drop targets on the right. <strong>Flare targets:</strong> hit both on the left to light the <strong>kickback</strong>, which fires a ball that drains down the left outlane back into play. <strong>Shield:</strong> for the first seconds after a launch (10 on Normal), a drained ball is sent back once; while the shield light glows after a multiball starts, every drained ball comes back. The <strong>Missions</strong> button shows the tour and your progress, your records, and your achievements.</p>
         <p><strong>Table:</strong> <em>Easy</em> gives five balls, a gentler slope, and a longer shield; <em>Hard</em> tilts the table steeper, shortens the shield, and tilts sooner. Each level keeps its own high score. <strong>Practice</strong> gives unlimited balls and counts toward no score or record. New game during a game pauses it and asks first.</p>
         <table class="mission-table">
             <thead><tr><th>Planet</th><th>Mission</th></tr></thead>
@@ -248,13 +313,16 @@
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     'use strict';
-    const $ = id => document.getElementById(id), GM = window.Games;
-    const cv = $('table'), ctx = cv.getContext('2d'), stage = $('stage'), play = $('play'), pb = $('pb'), main = $('pb-main'), hudEl = document.querySelector('.pb-hud');
+    const $ = id => document.getElementById(id), GM = window.Games, TAU = Math.PI * 2;
+    const cv = $('table'), ctx = cv.getContext('2d'), stage = $('stage'), play = $('play'), pb = $('pb'), main = $('pb-main'), side = $('pb-side'), hudEl = document.querySelector('.pb-hud');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)'), coarse = window.matchMedia('(pointer: coarse)');
     const sideways = window.matchMedia('(orientation: landscape) and (max-height: 560px)');   // a phone held sideways: flipper buttons beside the table
 
     // ── Table geometry, in table units: x to the right, y toward the player, z up ──────────
-    const TL = 1010, BR = 11, PLY = 968, VMAX = 3000;
+    // A widebody table: the playfield runs from x = 20 to 660, the plunger lane from 660 to 700. Orbit lanes run up
+    // both sides and around the top; two ramps rise from mouths in the middle of the table and come back down over
+    // the orbit lanes into the inlanes.
+    const BR = 11, VMAX = 3200, CX = 340, TL = 1180, BOT = TL + 30, PLY = 1138, XS = 660, GATE_Y = 345;
     // Table levels: balls per game, the slope (gravity along the table), shield seconds after a launch and after a
     // multiball starts, and how much nudging the table takes before it tilts
     const LEVELS = {
@@ -262,8 +330,9 @@ document.addEventListener('DOMContentLoaded', () => {
         normal: { name: 'Normal', balls: 3, g: 1150, shield: 10, multi: 12, tilt: 3.2 },
         hard: { name: 'Hard', balls: 3, g: 1320, shield: 5, multi: 8, tilt: 2.6 }
     };
-    let level = 'normal', lv = LEVELS.normal, G = lv.g;
-    const walls = [], circles = [], flippers = [], slings = [], lanes = [], drops = [], fuels = [];
+    const RAMP_G = 3;                                                  // a ramp climbs against this many times the slope's pull
+    let level = 'normal', lv = LEVELS.normal, G = lv.g, GZ = G * RAMP_G;   // GZ: gravity across the table plane (climbing a ramp)
+    const walls = [], circles = [], flippers = [], slings = [], lanes = [], drops = [], flares = [], ramps = [];
     function seg(a, b, o) {
         const s = Object.assign({ ax: a[0], ay: a[1], bx: b[0], by: b[1], e: 0.4, h: 20, rad: 2.5, kind: 'wall', draw: true }, o || {});
         const m = s.rad + BR + 4;
@@ -271,67 +340,137 @@ document.addEventListener('DOMContentLoaded', () => {
         walls.push(s); return s;
     }
     const poly = (pts, o) => { for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1], o); };
-    const mir = p => [520 - p[0], p[1]];
+    const mir = p => [2 * CX - p[0], p[1]];
+    const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+    const post = (x, y, r) => ({ x, y, r: r || 6, e: 0.6, kind: 'post' });
 
-    const dome = [];
-    for (let i = 0; i <= 40; i++) { const t = Math.PI * (1 + i / 40); dome.push([280 + 260 * Math.cos(t), 280 + 260 * Math.sin(t)]); }
-    const OUTLINE = [[20, TL + 30], ...dome, [540, TL + 30]];
-    poly(OUTLINE, { e: 0.3, h: 30, rad: 3, kind: 'outer' });
-    seg([500, TL + 30], [500, 346], { h: 22 });                                   // shooter lane wall
-    const gate = seg([500, 333], [540, 313], { kind: 'gate', e: 0.2, h: 8, rad: 1.5 });
-    seg([20, 330], [64, 362], { kind: 'rubber', e: 0.6, h: 18 });                 // upper-left deflector
-    const rail = [[66, 720], [66, 840], [150, 893]];
-    poly(rail, { h: 18 }); poly(rail.map(mir), { h: 18 });
-    seg([66, 720], [84, 735], { h: 18 }); seg(mir([66, 720]), mir([84, 735]), { h: 18 });
-    circles.push({ x: 66, y: 720, r: 6, e: 0.6, kind: 'post' }, { x: 454, y: 720, r: 6, e: 0.6, kind: 'post' });
-
+    // Outer wall: up the left side, around the top-left corner, across the top, around the wider top-right corner
+    // (which turns a plunged ball to the left), and down the far side of the plunger lane
+    const OUTLINE = [[20, BOT], ...arc(240, 240, 220, Math.PI, 1.5 * Math.PI, 24), ...arc(440, 280, 260, 1.5 * Math.PI, TAU, 28), [700, BOT]];
+    poly(OUTLINE, { e: 0.3, h: 40, rad: 3, kind: 'outer', draw: false });            // drawn with the cabinet
+    seg([XS, BOT], [XS, GATE_Y], { h: 24 });                                          // plunger lane wall
+    const gate = seg([XS, GATE_Y], [700, 318], { kind: 'gate', e: 0.2, h: 8, rad: 1.5 });   // one way: out of the plunger lane only
+    // Orbit lanes: inner guides up both sides and part way around the top corners
+    const GUIDE_L = [[70, 436], [70, 240], ...arc(240, 240, 170, Math.PI, Math.PI + 1.22, 14)];
+    const GUIDE_R = [[610, 436], [610, 280], ...arc(440, 280, 170, TAU, TAU - 0.95, 11)];
+    // and an outer guide that bends the right lane smoothly into the top-right corner, outside which the plunger lane
+    // runs on to the same corner
+    const GUIDE_R2 = arc(440, 280, 220, TAU, TAU - 0.72, 8);
+    poly(GUIDE_L, { h: 26 }); poly(GUIDE_R, { h: 26 }); poly(GUIDE_R2, { h: 26 });
+    circles.push(post(70, 436, 5), post(610, 436, 5));
+    // Under each orbit lane a curved block turns a ball coming down the lane out toward the middle of the table, and a
+    // shot up into the lane follows the curve in. The left block's face carries the Flare targets (and turns a
+    // kickback toward the middle), the right block's face the Asteroid Belt drop targets.
+    const CURVE = arc(140, 450, 120, Math.PI, 0.75 * Math.PI, 8), FACE = [CURVE[8], [20, 660]];
+    poly(CURVE, { h: 26 }); poly(CURVE.map(mir), { h: 26 });
+    seg(FACE[0], FACE[1], { kind: 'rubber', e: 0.6, h: 24 }); seg(mir(FACE[0]), mir(FACE[1]), { h: 24 });
+    const onFace = (F0, F1, sd, t, off) => { const dx = F1[0] - F0[0], dy = F1[1] - F0[1], l = Math.hypot(dx, dy); return [F0[0] + dx * t - sd * dy / l * off, F0[1] + dy * t + sd * dx / l * off]; };
+    const DF = [mir(FACE[0]), mir(FACE[1])];
+    [[0.06, 0.32], [0.37, 0.63], [0.68, 0.94]].forEach(([a, b], i) => drops.push(seg(onFace(DF[0], DF[1], 1, a, 6), onFace(DF[0], DF[1], 1, b, 6), { kind: 'drop', idx: i, up: true, h: 26, rad: 3, e: 0.3, draw: false })));
+    [[0.12, 0.44], [0.56, 0.88]].forEach(([a, b]) => flares.push(seg(onFace(FACE[0], FACE[1], -1, a, 5), onFace(FACE[0], FACE[1], -1, b, 5), { kind: 'flare', h: 24, rad: 3, e: 0.45, draw: false, flash: 0, cd: 0, lit: false })));
+    // Inlanes and outlanes: a guide rail between them, and the slingshot as the inlane's inner wall
+    const RAIL = [[72, 850], [72, 985], [228, 1062]];
+    poly(RAIL, { h: 20 }); poly(RAIL.map(mir), { h: 20 });
+    circles.push(post(72, 850), post(608, 850));
     function sling(A, B, C) {
         const face = seg(A, C, { kind: 'sling', e: 0.5, h: 18, draw: false });
-        seg(A, B, { h: 18, draw: false });
+        seg(A, B, { h: 18, draw: false }); seg(B, C, { h: 18, draw: false });
         const s = { A, B, C, face, flash: 0 }; face.sling = s; slings.push(s);
     }
-    sling([84, 735], [84, 851.4], [140, 886.7]);
-    sling(mir([84, 735]), mir([84, 851.4]), mir([140, 886.7]));
-
-    // Drop-target bank on the left, with caps and a back wall so no pocket can trap the ball
-    const T0 = [48, 455], T1 = [28, 565], along = t => [T0[0] + (T1[0] - T0[0]) * t, T0[1] + (T1[1] - T0[1]) * t];
-    seg([20, 440], T0, { h: 20 }); seg(T1, [20, 585], { h: 20 }); seg([40.1, 453.6], [20.1, 563.6], { h: 20, draw: false });
-    [[0.03, 0.31], [0.36, 0.64], [0.69, 0.97]].forEach(([a, b], i) => drops.push(seg(along(a), along(b), { kind: 'drop', idx: i, up: true, h: 24, rad: 3, e: 0.3, draw: false })));
-    [[560, 590], [615, 645]].forEach(([a, b]) => fuels.push(seg([493, a], [493, b], { kind: 'fuel', h: 22, rad: 3, e: 0.4, draw: false, flash: 0, cd: 0 })));
-    [185, 255, 325, 395].forEach(x => seg([x, 100], [x, 150], { kind: 'divider', h: 16, rad: 4 }));
-    [220, 290, 360].forEach(x => lanes.push({ x, lit: false, cd: 0 }));
-    const bumpers = [[195, 300], [320, 285], [258, 385]].map(([x, y]) => ({ x, y, r: 26, e: 0.5, kick: 820, kind: 'bumper', flash: 0, cd: 0 }));
+    sling([112, 845], [112, 960], [210, 1009]);
+    sling(mir([112, 845]), mir([112, 960]), mir([210, 1009]));
+    // Top lanes, pop bumpers, the Event Horizon
+    [255, 325, 395, 465].forEach(x => seg([x, 95], [x, 150], { kind: 'divider', h: 16, rad: 4 }));
+    [290, 360, 430].forEach(x => lanes.push({ x, lit: false, cd: 0 }));
+    const bumpers = [[318, 250], [430, 238], [375, 335]].map(([x, y]) => ({ x, y, r: 27, e: 0.5, kick: 820, kind: 'bumper', flash: 0, cd: 0 }));
     circles.push(...bumpers);
-    const SAUCER = { x: 420, y: 440 };
+    const SAUCER = { x: 340, y: 480 };
+    // The Event Horizon sits in a shallow dish as wide as its accretion disk (radius HZ_R): a ball on the dish is drawn
+    // toward the hole (HZ_A) and, if slower than HZ_SLOW, slowed by it (HZ_D per second), so it spirals in. The hole
+    // swallows a slow ball whose centre comes within HZ_CAP; a fast one has to run nearly over the middle.
+    const HZ_R = 68, HZ_A = 5000, HZ_D = 10, HZ_CAP = 21, HZ_SLOW = 1700;
+    // Ramp mouths: each turned toward the flipper that shoots it, with walls on either side, closed at the back under
+    // the low end of the ramp
+    const MOUTH_R = { x: 492, y: 585, dx: 0.381, dy: -0.925 }, MOUTH_L = { x: 2 * CX - MOUTH_R.x, y: MOUTH_R.y, dx: -MOUTH_R.dx, dy: MOUTH_R.dy };
+    function rampBox(m) {
+        const nx = -m.dy, ny = m.dx, hw = 38, L = 95, c = (s, u) => [m.x + nx * hw * s + m.dx * u, m.y + ny * hw * s + m.dy * u];
+        seg(c(-1, 0), c(-1, L), { h: 24, kind: 'rampwall' }); seg(c(1, 0), c(1, L), { h: 24, kind: 'rampwall' }); seg(c(-1, L), c(1, L), { h: 24, kind: 'rampwall', draw: false });
+        circles.push(post(...c(-1, -3), 5), post(...c(1, -3), 5));
+    }
+    rampBox(MOUTH_L); rampBox(MOUTH_R);
+    // Ramps: a path of points [x, y, z]. A ball that crosses the mouth moving in leaves the playfield and rides the
+    // ramp along its path (it touches nothing else), climbing against gravity; it drops back onto the playfield at
+    // the far end, or at the mouth if it runs out of speed.
+    function makeRamp(id, name, ctrl, col) {
+        const pts = [];
+        for (let i = 0; i < ctrl.length - 1; i++) {
+            const p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(ctrl.length - 1, i + 2)];
+            const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 6));
+            for (let k = 0; k < n; k++) {
+                const t = k / n, t2 = t * t, t3 = t2 * t;
+                pts.push([0, 1, 2].map(j => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t3)));
+            }
+        }
+        pts.push(ctrl[ctrl.length - 1].slice());
+        const n = pts.length, X = new Float64Array(n), Y = new Float64Array(n), Z = new Float64Array(n), S = new Float64Array(n), TX = new Float64Array(n), TY = new Float64Array(n), DZ = new Float64Array(n);
+        for (let i = 0; i < n; i++) { X[i] = pts[i][0]; Y[i] = pts[i][1]; Z[i] = pts[i][2]; if (i) S[i] = S[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]); }
+        for (let i = 0; i < n; i++) {
+            const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Y[b] - Y[a]) || 1;
+            TX[i] = (X[b] - X[a]) / l; TY[i] = (Y[b] - Y[a]) / l; DZ[i] = (Z[b] - Z[a]) / ((S[b] - S[a]) || 1);
+        }
+        // HW: the half width of the plastic, flared at the mouth into a funnel as wide as the entrance
+        const HW = new Float64Array(n); for (let i = 0; i < n; i++) HW[i] = 24 + 14 * Math.max(0, 1 - S[i] / 80) ** 2;
+        const r = { id, name, X, Y, Z, S, TX, TY, DZ, HW, n, len: S[n - 1], w: 48, hw: 36, col, flash: 0 };
+        ramps.push(r); return r;
+    }
+    // The right ramp (the left ramp is its mirror image): in at the mouth, up past the pop bumpers, around a hairpin,
+    // and down over the orbit lane into the inlane
+    const RRAMP = [[MOUTH_R.x, MOUTH_R.y, 0], [MOUTH_R.x + MOUTH_R.dx * 50, MOUTH_R.y + MOUTH_R.dy * 50, 8], [526, 480, 20], [536, 400, 36], [543, 320, 52], [550, 278, 60], [564, 244, 65],
+        [584, 230, 68], [602, 246, 68], [607, 290, 65], [605, 380, 58], [601, 520, 48], [597, 660, 38], [593, 780, 31], [588, 868, 26]];
+    makeRamp('lramp', 'Comet Ramp', RRAMP.map(p => [2 * CX - p[0], p[1], p[2]]), [56, 189, 248]);
+    makeRamp('rramp', 'Gravity Assist Ramp', RRAMP, [251, 191, 36]);
+    const spinner = { x0: 21, x1: 69, y: 400, z: 25, ang: 0, w: 0, half: 0 };
     function flipper(px, py, side) { const f = { px, py, side, len: 80, r0: 12, r1: 6.5, rest: 0.5, up: -0.42, ang: 0.5, w: 0, pressed: false }; flippers.push(f); return f; }
-    const FL = flipper(165, 922, 1), FR = flipper(355, 922, -1);   // pivots sit below the inlane guide ends, so the ball rolls straight on
+    const FL = flipper(245, 1092, 1), FR = flipper(435, 1092, -1);   // pivots sit below the inlane rails' ends, so the ball rolls straight on
+    const SHOTS = ['lorbit', 'lramp', 'horizon', 'rramp', 'rorbit'];
+    const SHOT_NAME = { lorbit: 'Left orbit', lramp: 'Comet Ramp', horizon: 'Event Horizon', rramp: 'Gravity Assist Ramp', rorbit: 'Right orbit' };
 
     // ── Missions ────────────────────────────────────────────────────────────────────────────
-    const GOALS = { bumpers: 'Hit the pop bumpers', drops: 'Knock down all three drop targets', fuel: 'Hit the fuel targets', wormhole: 'Sink the wormhole', lanes: 'Light all three top lanes' };
+    const GOALS = { bumpers: 'Hit the pop bumpers', drops: 'Clear the Asteroid Belt drop targets', orbit: 'Shoot the orbit loop', rampR: 'Shoot the Gravity Assist Ramp',
+        spinner: 'Spin the Pulsar spinner', ramps: 'Shoot either ramp', horizon: 'Sink the Event Horizon', tour: 'Make all five lit shots' };
+    const UNITS = { bumpers: 'hits', drops: 'banks', orbit: 'loops', rampR: 'ramps', spinner: 'spins', ramps: 'ramps', horizon: 'times', tour: 'shots' };
     const PLANETS = [
-        { name: 'Moon', goal: 'bumpers', n: 10 }, { name: 'Mars', goal: 'drops', n: 1 }, { name: 'Ceres', goal: 'fuel', n: 4 },
-        { name: 'Jupiter', goal: 'wormhole', n: 1, multiball: true }, { name: 'Saturn', goal: 'lanes', n: 1 }, { name: 'Uranus', goal: 'bumpers', n: 20 },
-        { name: 'Neptune', goal: 'drops', n: 2 }, { name: 'Pluto', goal: 'wormhole', n: 2, multiball: true }
+        { name: 'Moon', goal: 'bumpers', n: 10 }, { name: 'Mars', goal: 'drops', n: 1 }, { name: 'Ceres', goal: 'orbit', n: 2 },
+        { name: 'Jupiter', goal: 'rampR', n: 2, multiball: true }, { name: 'Saturn', goal: 'spinner', n: 30 }, { name: 'Uranus', goal: 'ramps', n: 3 },
+        { name: 'Neptune', goal: 'horizon', n: 2 }, { name: 'Pluto', goal: 'tour', n: 5, multiball: true }
     ];
-    const goalText = (p, n) => GOALS[p.goal] + (n > 1 ? ' (' + n + (p.goal === 'drops' ? ' banks' : p.goal === 'wormhole' ? ' times' : ' hits') + ')' : '');
+    const goalText = (p, n) => GOALS[p.goal] + (p.goal === 'tour' ? (n > 5 ? (n === 10 ? ', twice' : ', ' + n / 5 + ' times') : '') : n > 1 ? ' (' + n + ' ' + UNITS[p.goal] + ')' : '');
     $('mission-list').innerHTML = PLANETS.map(p => '<tr><td>' + p.name + '</td><td>' + goalText(p, p.n) + (p.multiball ? ' · starts multiball' : '') + '</td></tr>').join('');
+    // The shots whose arrows light for a mission
+    const goalShots = { orbit: ['lorbit', 'rorbit'], rampR: ['rramp'], ramps: ['lramp', 'rramp'], horizon: ['horizon'], spinner: ['lorbit'] };
 
     // ── Game state ──────────────────────────────────────────────────────────────────────────
     let balls = [], state = 'attract', paused = false, time = 0, score = 0, ballNo = 0, mult = 1, bonus = 0;
     let missionIdx = 0, missionCount = 0, shieldUntil = 0, multiShield = false, armShield = false, dropResetAt = 0, autoLaunchAt = 0, nextBallAt = 0;
     let msgUntil = 0, hudDirty = true, redraw = true, practice = false, tilt = 0, tilted = false, nudgeCd = 0, sinks = 0, asking = false;
+    let locked = 0, lockLit = false, kickLit = false, jackpot = 0, skill = -1, skillUntil = 0, comboN = 0, comboT = -9, shake = 0, shieldOn = false;
+    const tour = new Set(), shotFlash = {}, events = [];
     const bestKey = k => k === 'normal' ? 'pinball-best' : 'pinball-best-' + k;     // Normal keeps the original key
     const bestOf = k => +GM.get(bestKey(k), 0) || 0;
     let best = bestOf(level);
     const plunger = { pull: 0, held: false }, timers = [], msgQueue = [];
+    const log = (type, extra) => { events.push(Object.assign({ t: +time.toFixed(3), type }, extra)); if (events.length > 400) events.shift(); };
 
     // ── Records and achievements (kept in this browser; practice games do not count) ─────────
     const ACH = [
         ['liftoff', 'Liftoff', 'Reach the Moon.'],
-        ['assist', 'Gravity assist', 'Start a multiball.'],
+        ['assist', 'Conjunction', 'Start a multiball.'],
         ['burn', 'Full burn', 'Raise the bonus multiplier to 5×.'],
         ['lagrange', 'Lagrange point', 'Hold the ball still on a raised flipper for 3 seconds.'],
-        ['horizon', 'Event horizon', 'Sink the wormhole three times with one ball.'],
+        ['horizon', 'Spaghettified', 'Sink the Event Horizon three times with one ball.'],
+        ['skill', 'Bullseye', 'Make a skill shot: plunge through the blinking top lane.'],
+        ['combo', 'Hohmann transfer', 'Make a three-shot combo.'],
+        ['jackpot', 'Jackpot', 'Score a multiball jackpot on a ramp.'],
         ['deep', 'Deep space', 'Reach Saturn on Hard.'],
         ['escape', 'Escape velocity', 'Score 500,000 points in one game.'],
         ['tour', 'Grand tour', 'Reach Pluto, the end of the tour.']
@@ -357,25 +496,29 @@ document.addEventListener('DOMContentLoaded', () => {
         if (queued && msgUntil && time < msgUntil - 0.2) { msgQueue.push([text, secs]); return; }
         $('msg').textContent = text; msgUntil = secs === 0 ? 0 : time + (secs || 2.5); redraw = true;
     }
-    function add(points, b) { score += points; bonus += b || 0; hudDirty = true; if (score >= 500000) earn('escape'); }
+    function add(points, b) { if (tilted) return; score += points; bonus += b || 0; hudDirty = true; if (score >= 500000) earn('escape'); }   // a tilted table scores nothing
     function later(secs, fn) { timers.push({ at: time + secs, fn }); }     // game-time timers: they wait while the game is paused
-    function newBall() { return { x: 520, y: PLY - BR - 0.5, vx: 0, vy: 0, held: 0, launched: false, still: 0, flipT: -1, ejectCd: 0, py: PLY }; }
+    function newBall() { return { x: 680, y: PLY - BR - 0.5, z: 0, vx: 0, vy: 0, held: 0, launched: false, still: 0, flipT: -1, ejectCd: 0, px: 680, py: PLY, ramp: null, s: 0, v: 0, ri: 0, rampCd: 0, lat: 0, zv: 0, orb: null, spin: 0 }; }
     const launchHint = () => coarse.matches ? 'hold Launch and release to fire' : 'hold Space and release to fire';
+    const bump = a => { if (!reduceMotion.matches) shake = Math.max(shake, a); };     // camera shake on a big hit; none for reduced motion
+    const inShooter = b => b.x > XS && b.y > GATE_Y;
 
     function setLevel(k) {
         if (!LEVELS[k]) return;
-        level = k; lv = LEVELS[k]; G = lv.g; best = bestOf(k); $('level').value = k; GM.set('pinball-level', k); hudDirty = true;
+        level = k; lv = LEVELS[k]; G = lv.g; GZ = G * RAMP_G; best = bestOf(k); $('level').value = k; GM.set('pinball-level', k); hudDirty = true;
     }
     function newGame(mode) {
         GM.audio();
         if (mode !== undefined) practice = !!mode;
         setLevel($('level').value);
         balls = []; score = 0; ballNo = 1; mult = 1; bonus = 0; missionIdx = 0; missionCount = 0; shieldUntil = 0; multiShield = false;
-        lanes.forEach(l => { l.lit = false; }); drops.forEach(d => { d.up = true; }); dropResetAt = 0; autoLaunchAt = 0; timers.length = 0;
+        lanes.forEach(l => { l.lit = false; }); drops.forEach(d => { d.up = true; }); flares.forEach(f => { f.lit = false; }); dropResetAt = 0; autoLaunchAt = 0; timers.length = 0;
         tilt = 0; tilted = false; plunger.pull = 0; plunger.held = false; sinks = 0; earnedNow = []; msgQueue.length = 0; asking = false;
+        locked = 0; lockLit = false; kickLit = false; jackpot = 0; tour.clear(); comboN = 0; comboT = -9;
         serve(false); state = 'play'; paused = false; $('pause').textContent = 'Pause'; $('pause').setAttribute('aria-pressed', 'false');
         $('overlay').hidden = true; $('resume').hidden = true; hudDirty = true;
-        say((practice ? 'Practice, unlimited balls: ' : 'Ball 1: ') + launchHint() + '.', 4);
+        say((practice ? 'Practice: ' : 'Ball 1: ') + launchHint() + '.', 3);
+        say('Skill shot: plunge through the blinking lane.', 4, true);
         cv.focus({ preventScroll: true }); GM.reveal(play);      // the whole table and scoreboard in view, below the site header
     }
     // New game in the middle of a game pauses it and asks first
@@ -391,14 +534,21 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!asking) return;
         asking = false; $('overlay').hidden = true; $('resume').hidden = true; setPaused(false); cv.focus({ preventScroll: true });
     }
-    function serve(auto) { balls.push(newBall()); armShield = !auto; if (auto) autoLaunchAt = time + 0.6; }
+    // A new ball in the plunger lane. auto: launched by itself (multiball, shield). A ball the player plunges gets a
+    // skill shot lane and, unless it replaces a locked ball, arms the shield.
+    // Only the ball the player plunges can make the skill shot, within a few seconds of its launch.
+    function serve(auto, noShield) {
+        const b = newBall(); balls.push(b); armShield = !auto && !noShield;
+        if (auto) autoLaunchAt = time + 0.6; else { skill = Math.floor(Math.random() * 3); skillUntil = 0; b.skillBall = true; }
+        hudDirty = true;
+    }
     function fire(pull) {
         let fired = false;
-        for (const b of balls) if (b.x > 500 && b.y > PLY - BR - 40 && !b.held) { b.vy = -(950 + 1200 * pull) * (0.98 + Math.random() * 0.04); fired = true; }
-        if (fired) tone(90, 420, 0.22, 'sawtooth', 0.035);
+        for (const b of balls) if (b.x > XS && b.y > PLY - BR - 40 && !b.held) { b.vy = -(1050 + 1350 * pull) * Math.sqrt(G / 1150) * (0.985 + Math.random() * 0.03); fired = true; }
+        if (fired) { tone(90, 420, 0.22, 'sawtooth', 0.035); GM.noise(0.18, 0.05, 900); }
     }
     function progress(kind, n) {
-        if (state !== 'play') return;
+        if (state !== 'play' || tilted) return;
         const m = mission(); if (m.goal !== kind) return;
         missionCount += n || 1; hudDirty = true;
         if (missionCount >= m.n) {
@@ -406,40 +556,43 @@ document.addEventListener('DOMContentLoaded', () => {
             add(award, 5000);
             say(m.name + (m.lap ? ' (lap ' + (m.lap + 1) + ')' : '') + ' reached! +' + fmt(award), 3.5);
             [523, 659, 784, 1046].forEach((f, i) => later(i * 0.09, () => tone(f, f, 0.12, 'square', 0.035)));
-            missionIdx++; missionCount = 0;
-            if (m.multiball) startMultiball();
+            missionIdx++; missionCount = 0; tour.clear(); bump(5); log('mission', { idx: missionIdx });
+            if (m.multiball) startMultiball(1);
             earn('liftoff');
             if (missionIdx >= 5 && level === 'hard') earn('deep');
             if (missionIdx >= 8) earn('tour');
         }
     }
-    function startMultiball() {
-        serve(true); shieldUntil = time + lv.multi; multiShield = true;
-        later(1.2, () => say('Gravity assist: multiball! Shield on for ' + lv.multi + ' seconds.', 3));
+    // Multiball: extra balls launched from the plunger (and, for a lock, kicked out of the Event Horizon)
+    function startMultiball(extra) {
+        for (let i = 0; i < extra; i++) later(i * 0.9, () => serve(true));
+        shieldUntil = time + lv.multi; multiShield = true; jackpot = Math.max(jackpot, 50000); bump(7); log('multiball');
+        later(1.2, () => say('Multiball! Shield ' + lv.multi + ' s. Ramps score jackpots.', 3));
+        [392, 523, 659, 784, 1046].forEach((f, i) => later(0.1 + i * 0.07, () => tone(f, f * 1.01, 0.14, 'square', 0.03)));
         if (!practice) { rec.multis++; saveRec(); }
         later(1.3, () => earn('assist'));
     }
     function drained(b) {
-        balls.splice(balls.indexOf(b), 1);
+        balls.splice(balls.indexOf(b), 1); hudDirty = true; log('drain', { x: Math.round(b.x) });
         if (time < shieldUntil && !tilted) {
             serve(true); say('Shield saved the ball!', 2.5); tone(880, 440, 0.25, 'triangle', 0.04);
             if (!multiShield) shieldUntil = 0;
             return;
         }
-        if (balls.length) { if (balls.length === 1) say('Multiball over.', 2); return; }
+        if (balls.length) { if (balls.length === 1 && !balls[0].held) { jackpot = 0; say('Multiball over.', 2); } return; }
         tone(400, 70, 0.7, 'sawtooth', 0.04);
-        shieldUntil = 0; multiShield = false; autoLaunchAt = 0;
+        shieldUntil = 0; multiShield = false; autoLaunchAt = 0; jackpot = 0; skill = -1;
         if (tilted) { say('Tilt: no bonus for this ball.', 3); bonus = 0; }
         else { const total = bonus * mult; add(total); say('Bonus ' + fmt(bonus) + ' × ' + mult + ' = ' + fmt(total), 3); }
         state = 'bonus'; nextBallAt = time + 2.2;
     }
     function nextBall() {
-        ballNo++; bonus = 0; mult = 1; tilt = 0; tilted = false; hudDirty = true;
+        ballNo++; bonus = 0; mult = 1; tilt = 0; tilted = false; hudDirty = true; kickLit = false; flares.forEach(f => { f.lit = false; });
         if (ballNo > lv.balls && !practice) return gameOver();
         sinks = 0; state = 'play'; serve(false); say('Ball ' + ballNo + '.', 2.5);
     }
     function gameOver() {
-        state = 'over'; ballNo = lv.balls; plunger.held = false; plunger.pull = 0; timers.length = 0; msgQueue.length = 0; asking = false;
+        state = 'over'; ballNo = lv.balls; plunger.held = false; plunger.pull = 0; timers.length = 0; msgQueue.length = 0; asking = false; locked = 0; lockLit = false; jackpot = 0; skill = -1;
         const record = score > best && score > 0;
         if (record) { best = score; GM.set(bestKey(level), best); }
         rec.games++; rec.planets += missionIdx; rec.far = Math.max(rec.far, missionIdx); saveRec();
@@ -457,13 +610,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // Nudge: shove the table. Nudging too often in a short time tilts it: the flippers go dead until the ball drains.
     function nudge() {
         if (state !== 'play' || paused || tilted || nudgeCd > 0) return;
-        nudgeCd = 0.25; tilt += 1; redraw = true;
-        for (const b of balls) if (!b.held && !(b.x > 500 && b.y > 330)) { b.vy -= 150; b.vx += (Math.random() - 0.5) * 140; b.still = 0; }
+        nudgeCd = 0.25; tilt += 1; redraw = true; bump(4);
+        for (const b of balls) if (!b.held && !b.ramp && !inShooter(b)) { b.vy -= 150; b.vx += (Math.random() - 0.5) * 140; b.still = 0; }
         GM.noise(0.12, 0.08, 400);
         if (tilt > lv.tilt) {
-            tilted = true; shieldUntil = 0; multiShield = false; say('TILT! Flippers off until the ball drains.', 4);
-            tone(160, 80, 0.6, 'sawtooth', 0.045);
+            tilted = true; shieldUntil = 0; multiShield = false; kickLit = false; hudDirty = true; say('TILT! Flippers off until the ball drains.', 4);
+            tone(160, 80, 0.6, 'sawtooth', 0.045); bump(9);
         } else if (tilt > lv.tilt - 1) say('Careful: tilt warning!', 2);
+    }
+    // A made shot: points, combos, the lock, jackpots, and the mission
+    function shot(name) {
+        if (state !== 'play' || tilted) return;
+        log('shot', { name });
+        const ramp = name === 'lramp' || name === 'rramp', pts = { lorbit: 7500, rorbit: 7500, lramp: 10000, rramp: 10000, horizon: 5000 }[name];
+        add(pts, pts / 10); shotFlash[name] = 0.9;
+        if (time - comboT < 4) comboN++; else comboN = 1;
+        comboT = time;
+        if (comboN >= 2) { add(5000 * comboN, 500); say(SHOT_NAME[name] + ': combo ×' + comboN + '! +' + fmt(5000 * comboN), 2); tone(784, 1568, 0.18, 'triangle', 0.03); if (comboN >= 3) earn('combo'); }
+        if (ramp && jackpot && balls.length > 1) {
+            add(jackpot, 5000); say('JACKPOT! +' + fmt(jackpot), 3); log('jackpot', { value: jackpot }); jackpot += 25000; bump(8); earn('jackpot');
+            [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => later(i * 0.06, () => tone(f, f, 0.1, 'square', 0.035)));
+        } else if (ramp && !lockLit && locked < 2 && balls.length === 1) {
+            lockLit = true; hudDirty = true; say('Lock is lit at the Event Horizon.', 2.5); log('locklit');
+        }
+        const m = mission();
+        if (m.goal === 'orbit' && (name === 'lorbit' || name === 'rorbit')) progress('orbit');
+        else if (m.goal === 'rampR' && name === 'rramp') progress('rampR');
+        else if (m.goal === 'ramps' && ramp) progress('ramps');
+        else if (m.goal === 'horizon' && name === 'horizon') progress('horizon');
+        else if (m.goal === 'tour' && !tour.has(name)) {
+            tour.add(name); progress('tour');
+            if (tour.size >= SHOTS.length) tour.clear();      // a lap with a doubled goal: all five shots light again
+        }
     }
 
     // ── Physics ─────────────────────────────────────────────────────────────────────────────
@@ -478,9 +656,11 @@ document.addEventListener('DOMContentLoaded', () => {
         b.x = cx + nx * R; b.y = cy + ny * R; NX = nx; NY = ny;
         const vn = b.vx * nx + b.vy * ny;
         if (vn < 0) {
-            const e = vn > -35 ? 0 : w.e;
+            // A glancing touch (a ball running along a wall, or round the chords of a curved one) just rolls on; a real
+            // impact bounces and scrubs a little speed
+            const hit = vn < -35 && vn * vn > 0.04 * (b.vx * b.vx + b.vy * b.vy), e = hit ? w.e : 0;
             b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
-            if (vn < -35) { const vt = -b.vx * ny + b.vy * nx; b.vx += vt * 0.02 * ny; b.vy -= vt * 0.02 * nx; }   // impacts scrub a little speed; rolling contact doesn't
+            if (hit) { const vt = -b.vx * ny + b.vy * nx; b.vx += vt * 0.02 * ny; b.vy -= vt * 0.02 * nx; }
             return -vn;
         }
         return 0;
@@ -522,13 +702,109 @@ document.addEventListener('DOMContentLoaded', () => {
             const a = (Math.random() - 0.5) * 0.38, c = Math.cos(a), sn = Math.sin(a), kx = NX * c - NY * sn, ky = NX * sn + NY * c;
             const k = b.slingRun > 6 ? 260 : 620 + Math.random() * 160, v2 = b.vx * kx + b.vy * ky;
             if (v2 < k) { b.vx += (k - v2) * kx; b.vy += (k - v2) * ky; }
-            w.sling.flash = 0.15; add(100, 20); tone(300, 200, 0.05, 'square', 0.03);
+            w.sling.flash = 0.15; add(100, 20); tone(300, 200, 0.05, 'square', 0.03); bump(1.5);
         } else if (w.kind === 'drop' && w.up) {
-            w.up = false; add(2500, 500); tone(180, 120, 0.1, 'sawtooth', 0.035);
-            if (drops.every(d => !d.up)) { add(15000, 2000); say('Drop targets cleared! +15,000'); progress('drops'); dropResetAt = time + 1.2; }
-        } else if (w.kind === 'fuel' && w.cd <= 0 && imp > 40) {
-            w.cd = 0.3; w.flash = 0.25; add(2000, 400); tone(988, 740, 0.08, 'triangle', 0.035); progress('fuel');
+            w.up = false; add(2500, 500); tone(180, 120, 0.1, 'sawtooth', 0.035); log('drop', { idx: w.idx });
+            if (drops.every(d => !d.up)) { if (!tilted) { add(15000, 2000); say('Asteroid Belt cleared! +15,000'); progress('drops'); bump(3); } dropResetAt = time + 1.2; }
+        } else if (w.kind === 'flare' && w.cd <= 0 && imp > 40) {
+            w.cd = 0.3; w.flash = 0.25; add(2000, 400); tone(988, 740, 0.08, 'triangle', 0.035); log('flare');
+            if (!w.lit && !tilted) {
+                w.lit = true;
+                if (flares.every(f => f.lit)) {
+                    flares.forEach(f => { f.lit = false; }); add(5000, 500);
+                    if (!kickLit) { kickLit = true; hudDirty = true; say('Kickback is lit.', 2); }
+                }
+            }
         } else if (w.kind === 'rubber' && imp > 150) tone(260, 200, 0.04, 'triangle', 0.02);
+    }
+    // The ball on a ramp: one dimension along the ramp's path. Gravity down the table and up off it slows the climb;
+    // a little rolling drag; then the far end (into an inlane) or back out of the mouth.
+    function rampStep(b, h) {
+        const r = b.ramp;
+        let i = b.ri;
+        while (i < r.n - 2 && r.S[i + 1] < b.s) i++;
+        while (i > 0 && r.S[i] > b.s) i--;
+        b.ri = i;
+        b.v += (G * r.TY[i] - GZ * r.DZ[i]) * h - b.v * (b.v > 0 && r.DZ[i] < 0 ? 1.4 : 0.25) * h;   // the plastic slows a ball on the way down
+        if (Math.abs(b.v) < 4 && Math.abs(G * r.TY[i] - GZ * r.DZ[i]) < 40) b.v -= 30;      // never balanced at a crest
+        b.s += b.v * h;
+        if (b.s >= r.len) { leaveRamp(b, true); return; }
+        if (b.s <= 0) { leaveRamp(b, false); return; }
+        const f = (b.s - r.S[i]) / ((r.S[i + 1] - r.S[i]) || 1);
+        b.px = b.x; b.py = b.y;
+        b.lat *= Math.exp(-h * 6); const lm = r.HW[i] - BR - 1; if (b.lat > lm) b.lat = lm; else if (b.lat < -lm) b.lat = -lm;   // the funnel narrows the ball in
+        b.x = r.X[i] + (r.X[i + 1] - r.X[i]) * f - r.TY[i] * b.lat; b.y = r.Y[i] + (r.Y[i + 1] - r.Y[i]) * f + r.TX[i] * b.lat; b.z = r.Z[i] + (r.Z[i + 1] - r.Z[i]) * f;
+        b.vx = r.TX[i] * b.v; b.vy = r.TY[i] * b.v;
+        if (b.s > r.len * 0.55) b.rampTop = true;
+    }
+    function enterRamp(b, r, v, lat) {
+        b.ramp = r; b.s = 0.5; b.v = v; b.ri = 0; b.lat = Math.max(-24, Math.min(24, lat)); b.rampTop = false; b.z = 0;
+        r.flash = 0.4; tone(200, 520, 0.3, 'sawtooth', 0.016); log('rampEnter', { ramp: r.id, v: Math.round(v) });
+    }
+    function leaveRamp(b, made) {
+        const r = b.ramp, i = made ? r.n - 1 : 0;
+        b.ramp = null; b.rampCd = 0.45; b.lat = 0;
+        if (made) {
+            b.x = r.X[i]; b.y = r.Y[i]; b.vx = r.TX[i] * b.v; b.vy = r.TY[i] * b.v; b.zv = r.Z[i]; b.z = 0; b.lastRamp = r;
+            log('rampMade', { ramp: r.id, v: Math.round(b.v) }); r.flash = 1;
+            [659, 880, 1175].forEach((f, k) => later(k * 0.07, () => tone(f, f, 0.1, 'triangle', 0.03))); bump(3);
+            shot(r.id);
+        } else {
+            b.x = r.X[0] - r.TX[0] * 0.5; b.y = r.Y[0] - r.TY[0] * 0.5; b.vx = r.TX[0] * b.v; b.vy = r.TY[0] * b.v; b.z = 0;
+            log('rampFail', { ramp: r.id });
+        }
+        b.px = b.x; b.py = b.y;
+    }
+    function sensors(b) {
+        // top lanes (and the skill shot)
+        if ((b.py < 125) !== (b.y < 125)) for (let i = 0; i < 3; i++) {
+            const l = lanes[i]; if (Math.abs(b.x - l.x) >= 30 || l.cd > 0) continue;
+            l.cd = 0.4; add(500, 200); tone(1046, 1046, 0.06, 'sine', 0.035); log('lane', { i });
+            if (tilted) continue;
+            if (skill >= 0 && b.skillBall && b.y > b.py && time < skillUntil) {
+                if (i === skill) { const v = 25000 + 5000 * missionIdx; add(v, 2500); say('Skill shot! +' + fmt(v), 3); log('skill'); bump(5); earn('skill'); [1046, 1318, 1568, 2093].forEach((f, k) => later(k * 0.06, () => tone(f, f, 0.09, 'sine', 0.04))); }
+                skill = -1;
+            }
+            if (!l.lit) { l.lit = true; if (lanes.every(q => q.lit)) {
+                lanes.forEach(q => { q.lit = false; }); mult = Math.min(5, mult + 1); add(10000, 1000);
+                say('Lanes complete! Bonus ×' + mult); if (mult >= 5) earn('burn'); } }
+        }
+        // orbit loop: in one side, out the other
+        for (const [sd, x0, x1] of [['L', 20, 70], ['R', 610, XS]]) {
+            if (b.x <= x0 || b.x >= x1) continue;
+            if (b.py > 420 && b.y <= 420) b.orb = { sd, t: time };
+            else if (b.py < 420 && b.y >= 420) {
+                if (b.orb && b.orb.sd !== sd && time - b.orb.t < 5) { const name = b.orb.sd === 'L' ? 'lorbit' : 'rorbit'; log('orbit', { name }); GM.noise(0.35, 0.05, 2600); tone(300, 900, 0.3, 'sine', 0.025); bump(2); shot(name); }
+                b.orb = null;
+            }
+        }
+        // the Pulsar spinner, across the left orbit lane
+        if (b.x > 20 && b.x < 70 && (b.py < spinner.y) !== (b.y < spinner.y)) { spinner.w = Math.min(60, spinner.w + Math.abs(b.vy) * 0.03); log('spinner', { v: Math.round(b.vy) }); }
+        // the kickback, low in the left outlane
+        if (b.x < 72 && b.py < 1000 && b.y >= 1000 && b.vy > 0 && kickLit && !tilted) {
+            kickLit = false; hudDirty = true; b.vy = -1350 * Math.sqrt(G / 1150); b.vx = 0; b.y = 999; add(2500, 250); say('Kickback!', 1.5); log('kickback');
+            GM.noise(0.2, 0.1, 500); tone(80, 320, 0.2, 'sawtooth', 0.04); bump(5);
+        }
+        // ramp mouths
+        if (b.rampCd <= 0) for (const r of ramps) {
+            const tx = r.TX[0], ty = r.TY[0], d0 = (b.px - r.X[0]) * tx + (b.py - r.Y[0]) * ty, d1 = (b.x - r.X[0]) * tx + (b.y - r.Y[0]) * ty;
+            if (d0 < 0 && d1 >= 0) {
+                const lat = (b.x - r.X[0]) * -ty + (b.y - r.Y[0]) * tx, v = b.vx * tx + b.vy * ty;
+                if (Math.abs(lat) < r.hw && v > 0) { enterRamp(b, r, v, lat); return; }
+            }
+        }
+        // the Event Horizon (one ball at a time)
+        if (b.ejectCd <= 0 && Math.hypot(b.x - SAUCER.x, b.y - SAUCER.y) < (b.vx * b.vx + b.vy * b.vy < HZ_SLOW * HZ_SLOW ? HZ_CAP : 13) && !balls.some(o => o.held > 0)) {
+            b.held = 1.0; b.x = SAUCER.x; b.y = SAUCER.y; b.vx = b.vy = 0;
+            add(5000, 1000); tone(220, 60, 0.4, 'sine', 0.05); log('horizon');
+            if (lockLit && balls.length === 1 && state === 'play' && !tilted) {
+                lockLit = false; locked++; b.lock = true; b.held = 1.4; hudDirty = true; log('lock', { n: locked }); bump(4);
+                add(15000, 1500); tone(110, 55, 0.6, 'sine', 0.06); tone(440, 220, 0.4, 'triangle', 0.03);
+                say(locked >= 2 ? 'Ball 2 locked: multiball!' : 'Ball locked! A new ball is in the plunger lane.', 3);
+            }
+            shot('horizon');
+            if (++sinks >= 3) earn('horizon');
+        }
     }
     function substep(h) {
         for (const f of flippers) {
@@ -538,9 +814,17 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         for (const b of balls) {
             if (b.held > 0) continue;
+            if (b.ramp) { rampStep(b, h); continue; }
             b.vy += G * h;
+            if (b.ejectCd <= 0) {                                                            // the Event Horizon's pull
+                const ex = SAUCER.x - b.x, ey = SAUCER.y - b.y, e2 = ex * ex + ey * ey;
+                if (e2 < HZ_R * HZ_R) {
+                    const ed = Math.sqrt(e2) || 1, a = HZ_A * h / ed; b.vx += ex * a; b.vy += ey * a;
+                    if (b.vx * b.vx + b.vy * b.vy < HZ_SLOW * HZ_SLOW) { const k = Math.exp(-HZ_D * h); b.vx *= k; b.vy *= k; }
+                }
+            }
             const sp = Math.hypot(b.vx, b.vy); if (sp > VMAX) { b.vx *= VMAX / sp; b.vy *= VMAX / sp; }
-            b.py = b.y; b.x += b.vx * h; b.y += b.vy * h;
+            b.px = b.x; b.py = b.y; b.x += b.vx * h; b.y += b.vy * h;
             for (const w of walls) {
                 if (b.x < w.x0 || b.x > w.x1 || b.y < w.y0 || b.y > w.y1) continue;
                 if (w.kind === 'drop' && !w.up) continue;
@@ -550,30 +834,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             for (const c of circles) {
                 const imp = hitCircle(b, c);
-                if (imp >= 0 && c.kind === 'bumper' && c.cd <= 0) { c.cd = 0.08; c.flash = 0.18; add(1000, 100); tone(660, 990, 0.07, 'square', 0.03); progress('bumpers'); }
+                if (imp >= 0 && c.kind === 'bumper' && c.cd <= 0) { c.cd = 0.08; c.flash = 0.18; add(1000, 100); tone(660, 990, 0.07, 'square', 0.03); progress('bumpers'); bump(1.2); }
             }
             for (const f of flippers) hitFlipper(b, f, h);
-            if (b.x > 500 && b.y > 600) {                                                  // plunger face
+            if (b.x > XS && b.y > 600) {                                                   // plunger face
                 const py = PLY + plunger.pull * 34;
                 if (b.y + BR > py) { b.y = py - BR; if (b.vy > 0) b.vy = b.vy > 60 ? -b.vy * 0.2 : 0; }
             }
-            // sensors
-            if ((b.py < 125) !== (b.y < 125)) for (const l of lanes) if (Math.abs(b.x - l.x) < 30 && l.cd <= 0) {
-                l.cd = 0.4; add(500, 200); tone(1046, 1046, 0.06, 'sine', 0.035);
-                if (!l.lit) { l.lit = true; if (lanes.every(q => q.lit)) {
-                    lanes.forEach(q => { q.lit = false; }); mult = Math.min(5, mult + 1); add(10000, 1000);
-                    say('Lanes complete! Bonus ×' + mult); progress('lanes'); if (mult >= 5) earn('burn'); } }
-            }
-            if (b.ejectCd <= 0 && Math.hypot(b.x - SAUCER.x, b.y - SAUCER.y) < 12 && !balls.some(o => o.held > 0)) {   // one ball at a time
-                b.held = 1.0; b.x = SAUCER.x; b.y = SAUCER.y; b.vx = b.vy = 0;
-                add(5000, 1000); tone(220, 60, 0.4, 'sine', 0.05); progress('wormhole');
-                if (++sinks >= 3) earn('horizon');
-            }
-            if (!b.launched && b.y < 330) { b.launched = true; if (armShield) { shieldUntil = Math.max(shieldUntil, time + lv.shield); armShield = false; multiShield = false; } }
+            sensors(b);
+            if (!b.launched && b.y < GATE_Y - 5) { b.launched = true; if (b.skillBall) skillUntil = time + 5; if (armShield) { shieldUntil = Math.max(shieldUntil, time + lv.shield); armShield = false; multiShield = false; } }
             if (b.y > TL + 40) b.dead = true;
         }
         for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
             const a = balls[i], c = balls[j]; if (a.held || c.held) continue;
+            if (a.ramp || c.ramp) {                                                         // on a ramp: only another ball on the same ramp
+                if (a.ramp === c.ramp && Math.abs(a.s - c.s) < 2 * BR && (c.s - a.s) * (c.v - a.v) < 0) { const t = a.v; a.v = c.v; c.v = t; }
+                continue;
+            }
             let nx = c.x - a.x, ny = c.y - a.y; const d2 = nx * nx + ny * ny;
             if (d2 >= 4 * BR * BR || d2 === 0) continue;
             const d = Math.sqrt(d2); nx /= d; ny /= d; const ov = (2 * BR - d) / 2;
@@ -583,51 +860,87 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         for (const b of balls.slice()) if (b.dead) drained(b);
     }
+    // The Event Horizon lets go of a ball: toward the pop bumpers, or, for a locked ball, into the lock
+    function release(b) {
+        b.held = 0; b.ejectCd = 0.5;
+        if (b.lock && tilted) { b.lock = false; locked--; lockLit = true; hudDirty = true; }    // tilted while it sat in the lock: the lock does not count, and stays lit
+        if (b.lock) {
+            b.lock = false;
+            if (locked >= 2) {                                   // the second lock: this ball and the locked one come out, plus one from the plunger
+                locked = 0; hudDirty = true;
+                later(0.9, () => { const nb = newBall(); Object.assign(nb, { x: SAUCER.x, y: SAUCER.y, held: 0.05, launched: true }); balls.push(nb); });
+                startMultiball(1);
+            } else { balls.splice(balls.indexOf(b), 1); serve(false, true); return; }
+        }
+        b.vx = 250 + Math.random() * 80; b.vy = -720; tone(120, 500, 0.15, 'sawtooth', 0.03); bump(3);
+    }
     function update(dt) {
         if (paused) { if (hudDirty) hud(); return; }
         time += dt;
-        if (plunger.held) plunger.pull = Math.min(1, plunger.pull + dt * 1.25);
+        if (plunger.held) plunger.pull = Math.min(1, plunger.pull + dt * 1.0);   // a full pull takes a second: room to judge a soft plunge
         if (state === 'play' || state === 'bonus') {
             const n = Math.ceil(dt / (1 / 900)), h = dt / n;
             for (let i = 0; i < n; i++) substep(h);
         } else for (const f of flippers) { const t = f.pressed ? f.up : f.rest; f.ang += Math.max(-26 * dt, Math.min(16 * dt, t - f.ang)); }
         for (let i = timers.length - 1; i >= 0; i--) if (time >= timers[i].at) { const t = timers.splice(i, 1)[0]; t.fn(); }
-        tilt = Math.max(0, tilt - dt * 0.6); nudgeCd -= dt;
+        tilt = Math.max(0, tilt - dt * 0.6); nudgeCd -= dt; shake *= Math.exp(-dt * 10); if (shake < 0.2) shake = 0;
         for (const c of bumpers) { c.cd -= dt; c.flash -= dt; }
         for (const s of slings) s.flash -= dt;
-        for (const f of fuels) { f.cd -= dt; f.flash -= dt; }
+        for (const f of flares) { f.cd -= dt; f.flash -= dt; }
         for (const l of lanes) l.cd -= dt;
+        for (const r of ramps) r.flash -= dt;
+        for (const k in shotFlash) shotFlash[k] -= dt;
+        // the spinner turns, slows, and scores each half turn
+        if (spinner.w > 0.05) {
+            spinner.ang += spinner.w * dt; spinner.w *= Math.exp(-dt * 1.3);
+            const halves = Math.floor(spinner.ang / Math.PI);
+            if (halves > spinner.half) { const k = halves - spinner.half; spinner.half = halves; if (state === 'play') { add(150 * k, 20 * k); progress('spinner', k); } tone(1900, 1500, 0.025, 'square', 0.012); }
+        } else spinner.w = 0;
+        const sh = shieldUntil > time; if (sh !== shieldOn) { shieldOn = sh; hudDirty = true; }
         for (const b of balls) {
-            b.ejectCd -= dt;
-            if (b.held > 0) { b.held -= dt; if (b.held <= 0) { b.held = 0; b.ejectCd = 0.4; b.vx = -520 + Math.random() * 80; b.vy = -620; tone(120, 500, 0.15, 'sawtooth', 0.03); } continue; }
-            const inLane = b.x > 500 && b.y > 330;
-            if (b.y < 600) b.slingRun = 0;
-            if (b.y > 600) b.bumpRun = 0;
+            b.ejectCd -= dt; b.rampCd -= dt; if (b.zv > 0) b.zv = Math.max(0, b.zv - dt * 260);
+            if (b.held > 0) { b.held -= dt; if (b.held <= 0) release(b); continue; }
+            if (b.ramp) { b.still = 0; continue; }
+            if (b.y < 700) b.slingRun = 0;
+            if (b.y > 700) b.bumpRun = 0;
             // Cradled: on the blade of a raised flipper, or rolled down to its base against the inlane guide (the ball
             // rests a hair off the pivot cap there). A cradled ball gets no auto nudge; an idle player never holds one.
             const cradled = (time - b.flipT < 0.2 && b.flipHeld) || (!tilted && flippers.some(f => f.pressed && Math.hypot(b.x - f.px, b.y - f.py) < f.r0 + BR + 4));
             b.cradleT = cradled && Math.hypot(b.vx, b.vy) < 40 ? (b.cradleT || 0) + dt : 0;     // held still on a raised flipper
             if (b.cradleT >= 3) earn('lagrange');
-            if (!inLane && Math.hypot(b.vx, b.vy) < 15 && !cradled) {
+            if (!inShooter(b) && Math.hypot(b.vx, b.vy) < 15 && !cradled) {
                 b.still += dt;
                 // a ball parked against a flipper pivot (between it and the guide rail above) gets help sooner
-                if (b.still > (b.y > 860 && flippers.some(f => Math.hypot(b.x - f.px, b.y - f.py) < 40) ? 1 : 2.5)) {
-                    b.still = 0; say('Auto nudge!', 1.2);
-                    if (b.y > 780) { b.vx = (b.x < 260 ? 1 : -1) * (180 + Math.random() * 80); b.vy = -120; }
+                if (b.still > (b.y > 1030 && flippers.some(f => Math.hypot(b.x - f.px, b.y - f.py) < 40) ? 1 : 2.5)) {
+                    b.still = 0; say('Auto nudge!', 1.2); log('autonudge', { x: Math.round(b.x), y: Math.round(b.y) });
+                    if (b.y > 950) { b.vx = (b.x < CX ? 1 : -1) * (180 + Math.random() * 80); b.vy = -120; }
                     else { b.vy = -380; b.vx = (Math.random() - 0.5) * 300; }
                 }
             } else b.still = 0;
         }
         if (dropResetAt && time > dropResetAt) { drops.forEach(d => { d.up = true; }); dropResetAt = 0; }
         if (autoLaunchAt && time > autoLaunchAt) { autoLaunchAt = 0; fire(0.85); }
+        if (skill >= 0 && skillUntil && time > skillUntil) { skill = -1; skillUntil = 0; }      // the plunged ball's skill shot has run out
         if (state === 'bonus' && time > nextBallAt) nextBall();
         if (msgUntil && time > msgUntil) { msgUntil = 0; if (msgQueue.length) say(...msgQueue.shift()); else { $('msg').textContent = ''; redraw = true; } }
         if (hudDirty) hud();
     }
+    // The score display: a long score shrinks its digits to fit the box (measured only when the digit count or the
+    // box changes). The line height is fixed, so the box keeps its height and the table never resizes mid-game.
+    let scoreLen = -1;
+    function fitScore(force) {
+        const sc = $('score'), txt = fmt(score);
+        if (sc.textContent !== txt) sc.textContent = txt;
+        if (!force && txt.length === scoreLen) return;
+        scoreLen = txt.length; sc.style.fontSize = '';
+        const st = getComputedStyle(sc), padX = num(st.paddingLeft) + num(st.paddingRight), room = sc.clientWidth - padX, need = sc.scrollWidth - padX;
+        if (room > 0 && need > room + 1) sc.style.fontSize = Math.max(11, num(st.fontSize) * room / need * 0.97).toFixed(1) + 'px';
+    }
+    function chip(id, on, text) { const el = $(id); el.classList.toggle('on', !!on); if (text && el.textContent !== text) el.textContent = text; }
     function hud() {
         hudDirty = false; redraw = true;
         const m = mission();
-        $('score').textContent = fmt(score);
+        fitScore(false);
         $('ball').textContent = ballNo ? (practice ? ballNo : Math.min(ballNo, lv.balls)) : '–';
         $('of').textContent = practice ? '(practice)' : 'of ' + lv.balls;
         $('mult').textContent = mult;
@@ -636,6 +949,9 @@ document.addEventListener('DOMContentLoaded', () => {
         $('pause').disabled = !(state === 'play' || state === 'bonus');
         $('mission').textContent = m.name + (m.lap ? ' · lap ' + (m.lap + 1) : '');
         $('goal').textContent = GOALS[m.goal] + (state === 'attract' ? '' : ' (' + missionCount + '/' + m.n + ')');
+        $('bar').style.width = (state === 'attract' ? 0 : Math.min(100, missionCount / m.n * 100)) + '%';
+        chip('st-lock', lockLit || locked > 0, 'Lock ' + locked + '/2' + (lockLit ? ' lit' : ''));
+        chip('st-kick', kickLit); chip('st-shield', shieldUntil > time); chip('st-mb', balls.length > 1);
     }
 
     // ── Sound ───────────────────────────────────────────────────────────────────────────────
@@ -644,152 +960,483 @@ document.addEventListener('DOMContentLoaded', () => {
     const tone = GM.tone, audio = GM.audio;
 
     // ── Camera and projection ───────────────────────────────────────────────────────────────
-    const CAM = { x: 280, y: TL + 560, z: 1500 };
-    let F, R, U, PS = 1, POX = 0, POY = 0;
-    (function () {
-        const T = [280, 450, 0];
-        let f = [T[0] - CAM.x, T[1] - CAM.y, T[2] - CAM.z]; const fl = Math.hypot(f[0], f[1], f[2]); f = f.map(v => v / fl);
-        const rl = Math.hypot(f[0], f[1]); const r = [-f[1] / rl, f[0] / rl, 0];
-        F = f; R = r; U = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
-    })();
+    // A camera behind and above the player. t = 0 looks steeply down, a tall picture for a phone held upright; t = 1
+    // is low and dramatic, a picture wider than tall for a laptop or desktop screen. fit() picks t for the window.
+    let CAM = null, F = null, U = null, PS = 1, POX = 0, POY = 0, camT = -1, SHX = 0, SHY = 0;
+    function setCam(t) {
+        const e = (72 - 36 * t) * Math.PI / 180, D = 3200 - 650 * t, T = [360, 590 + 30 * t, 0];
+        CAM = { x: T[0], y: T[1] + D * Math.cos(e), z: D * Math.sin(e), e };
+        F = [0, -Math.cos(e), -Math.sin(e)]; U = [0, -Math.sin(e), Math.cos(e)]; camT = t;
+    }
     function P(x, y, z) {
-        const dx = x - CAM.x, dy = y - CAM.y, dz = z - CAM.z, k = PS / (dx * F[0] + dy * F[1] + dz * F[2]);
-        return [POX + k * (dx * R[0] + dy * R[1] + dz * R[2]), POY - k * (dx * U[0] + dy * U[1] + dz * U[2]), k];
+        const dx = x - CAM.x, dy = y - CAM.y, dz = z - CAM.z, k = PS / (dy * F[1] + dz * F[2]);
+        return [POX + k * dx, POY - k * (dy * U[1] + dz * U[2]), k];
     }
-    let floor = null, cssW = 0, fitKey = '', TB = null;
-    const num = v => parseFloat(v) || 0;
+    const depth = (x, y, z) => (y - CAM.y) * F[1] + (z - CAM.z) * F[2];            // distance along the view: larger is farther
+    // The cabinet around the playfield: the outline pushed out by its side rails
+    const CAB = (() => {
+        const n = OUTLINE.length, out = [];
+        for (let i = 0; i < n; i++) {
+            const a = OUTLINE[Math.max(0, i - 1)], b = OUTLINE[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
+            out.push([OUTLINE[i][0] + dy / l * 30, OUTLINE[i][1] - dx / l * 30]);
+        }
+        out[0][1] = out[n - 1][1] = BOT + 34;
+        return out;
+    })();
+    const RIM = 42;                                                                     // height of the side rails
     // The table's outline as the camera sees it, in projection units: it sets the canvas's aspect ratio
-    function tableBounds() {
-        PS = 1; POX = 0; POY = 0;
+    function boundsAt(t) {
+        setCam(t); PS = 1; POX = 0; POY = 0;
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-        for (const p of OUTLINE) for (const z of [0, 34]) { const q = P(p[0], p[1], z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-        return [x0, x1, y0, y1];
+        for (const p of CAB) for (const z of [0, RIM]) { const q = P(p[0], p[1], z); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+        return { t, x0, x1, y0, y1, a: (x1 - x0) / (y1 - y0) };
     }
-    // Size the table so that it, the scoreboard, and the touch buttons fit the window together (Games.band: the window
-    // below the sticky site header, or all of it in full screen). The scoreboard sits beside the table, or above it in a
-    // narrow window held upright; the touch buttons sit under the table, or beside it on a phone held sideways.
+    const CAMS = Array.from({ length: 21 }, (_, i) => boundsAt(i / 20));
+    let camPin = null;                                                                  // test hook: hold one camera
+    let floor = null, still = null, cssW = 0, fitKey = '', dprNow = 1, cam = CAMS[20];
+    const num = v => parseFloat(v) || 0;
+    // Size the table so that it, the console, and the touch buttons fit the window together (Games.band: the window
+    // below the sticky site header, or all of it in full screen). The console sits beside the table, or above it in
+    // a narrow window held upright; the touch buttons sit under the table, or beside it on a phone held sideways. The
+    // camera follows the space: steep and tall for a narrow space, low and wide for a wide one.
     function fit() {
-        if (!TB) TB = tableBounds();
         if (!stage.getClientRects().length) return;
-        const [x0, x1, y0, y1] = TB, aspect = (x1 - x0) / (y1 - y0), pad = 6;
-        const ps = getComputedStyle(play), bs = getComputedStyle(pb), ms = getComputedStyle(main), column = bs.flexDirection === 'column';
-        let availH = GM.band(play).height - num(ps.paddingTop) - num(ps.paddingBottom), availW = pb.clientWidth;
-        if (column) availH -= hudEl.offsetHeight + num(bs.rowGap); else availW -= hudEl.offsetWidth + num(bs.columnGap);
+        fitScore(true);
+        const pad = 4, ps = getComputedStyle(play), bs = getComputedStyle(pb), ms = getComputedStyle(main), column = bs.flexDirection === 'column';
+        let availH = GM.band(play).height - num(ps.paddingTop) - num(ps.paddingBottom) - num(bs.paddingTop) - num(bs.paddingBottom) - num(bs.borderTopWidth) - num(bs.borderBottomWidth);
+        let availW = pb.clientWidth - num(bs.paddingLeft) - num(bs.paddingRight);
+        if (column) availH -= side.offsetHeight + num(bs.rowGap); else availW -= side.offsetWidth + num(bs.columnGap);
         if (coarse.matches) {
             const l = $('pad-l'), r = $('pad-r');
             if (sideways.matches) availW -= l.offsetWidth + r.offsetWidth + 2 * num(ms.columnGap);
             else availH -= Math.max(l.offsetHeight, r.offsetHeight) + num(ms.rowGap);
         }
-        const w = Math.floor(Math.max(150, Math.min(availW, (availH - 2 * pad) * aspect + 2 * pad)));
-        const dpr = Math.min(2, window.devicePixelRatio || 1), key = w + '@' + dpr;
+        availW = Math.max(150, availW); availH = Math.max(150, availH);
+        const A = (availW - 2 * pad) / (availH - 2 * pad);
+        let pick = CAMS[0];
+        for (const c of CAMS) if (Math.abs(Math.log(c.a / A)) < Math.abs(Math.log(pick.a / A))) pick = c;
+        if (camPin !== null) pick = CAMS[camPin];
+        const w = Math.floor(Math.max(150, Math.min(availW, (availH - 2 * pad) * pick.a + 2 * pad)));
+        const h = Math.round((w - 2 * pad) / pick.a + 2 * pad);
+        let dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (w * h * dpr * dpr > 3.4e6) dpr = Math.sqrt(3.4e6 / (w * h));                // a big screen: cap the pixels drawn per frame
+        const key = w + '@' + dpr.toFixed(3) + '@' + pick.t;
         if (key === fitKey) return;        // unchanged: keep the drawing (resizing a canvas clears it)
-        fitKey = key; cssW = w;
+        fitKey = key; cssW = w; cam = pick; dprNow = dpr;
+        setCam(pick.t);
         const dp = pad * dpr;
         cv.width = Math.round(cssW * dpr);
-        PS = (cv.width - 2 * dp) / (x1 - x0);
-        cv.height = Math.round((y1 - y0) * PS + 2 * dp);
+        PS = (cv.width - 2 * dp) / (pick.x1 - pick.x0);
+        cv.height = Math.round((pick.y1 - pick.y0) * PS + 2 * dp);
         cv.style.width = cssW + 'px'; cv.style.height = (cv.height / dpr) + 'px'; stage.style.width = cssW + 'px';   // the overlays cover the table exactly
-        POX = dp - PS * x0; POY = dp - PS * y0;
-        buildFloor(); redraw = true;
+        POX = dp - PS * pick.x0; POY = dp - PS * pick.y0;
+        buildLayers(); redraw = true;
     }
 
     // ── Drawing helpers ─────────────────────────────────────────────────────────────────────
+    const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
     function pathPts(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); }
-    const circ = (x, y, r, n) => Array.from({ length: n || 20 }, (_, i) => { const a = i / (n || 20) * Math.PI * 2; return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
+    const circ = (x, y, r, n) => Array.from({ length: n || 20 }, (_, i) => { const a = i / (n || 20) * TAU; return [x + r * Math.cos(a), y + r * Math.sin(a)]; });
     const flat = (c, pts, z, fill) => { pathPts(c, pts.map(p => P(p[0], p[1], z || 0))); c.fillStyle = fill; c.fill(); };
-    function extrude(c, pts, h, side, top, edge, lw, sidesOnly) {
-        const n = pts.length, B = pts.map(p => P(p[0], p[1], 0)), T = pts.map(p => P(p[0], p[1], h));
+    const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const shade = (col, f, a) => { const c = typeof col === 'string' ? hex(col) : col; const v = c.map(x => Math.max(0, Math.min(255, Math.round(x * f)))); return a === undefined ? 'rgb(' + v.join(',') + ')' : 'rgba(' + v.join(',') + ',' + a + ')'; };
+    const LX = -0.55, LY = -0.62, SX = 0.3, SY = 0.42;      // the light comes from the upper left, behind the playfield; shadows fall down and right
+    const lit = (nx, ny) => 0.42 + 0.42 * Math.max(0, nx * LX + ny * LY) / 0.83 + 0.22 * Math.max(0, ny);
+    function hull(pts) {
+        const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p;
+        const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+        for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+        for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+        return lo.slice(0, -1).concat(up.slice(0, -1));
+    }
+    // A prism: a footprint (table units) from z0 to z1. The side faces that turn toward the camera are drawn far to
+    // near, each shaded by how it faces the light, then the top, with an optional bright rim.
+    function prism(c, pts, z0, z1, base, o) {
+        o = o || {};
+        const n = pts.length; let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= n; cy /= n;
+        const B = pts.map(p => P(p[0], p[1], z0)), T = pts.map(p => P(p[0], p[1], z1)), faces = [];
+        for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n, ex = pts[j][0] - pts[i][0], ey = pts[j][1] - pts[i][1], l = Math.hypot(ex, ey) || 1, mx = (pts[i][0] + pts[j][0]) / 2, my = (pts[i][1] + pts[j][1]) / 2;
+            let nx = ey / l, ny = -ex / l; if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
+            if (nx * (CAM.x - mx) + ny * (CAM.y - my) <= 0) continue;
+            faces.push([depth(mx, my, z0), i, j, nx, ny]);
+        }
+        faces.sort((a, b) => b[0] - a[0]);
+        for (const [, i, j, nx, ny] of faces) {
+            c.beginPath(); c.moveTo(B[i][0], B[i][1]); c.lineTo(B[j][0], B[j][1]); c.lineTo(T[j][0], T[j][1]); c.lineTo(T[i][0], T[i][1]); c.closePath();
+            c.fillStyle = shade(base, lit(nx, ny) * (o.side || 1)); c.fill();
+            if (o.seam) { c.strokeStyle = shade(base, lit(nx, ny) * 0.7); c.lineWidth = 0.6; c.stroke(); }
+        }
+        pathPts(c, T); c.fillStyle = o.top || shade(base, 1.45); c.fill();
+        if (o.rim) { c.strokeStyle = o.rim; c.lineWidth = o.lw || Math.max(1, T[0][2] * 1.4); c.lineJoin = 'round'; c.stroke(); }
+        return T;
+    }
+    // A cylinder: the front of its wall in one fill, shaded across, then the top
+    function cylinder(c, x, y, r, z0, z1, sideCol, top, o) {
+        const n = 26, B = [], T = [];
+        for (let i = 0; i < n; i++) { const a = i / n * TAU, cx = x + r * Math.cos(a), cy = y + r * Math.sin(a); B.push(P(cx, cy, z0)); T.push(P(cx, cy, z1)); }
+        let lo = Infinity, hi = -Infinity; for (const p of B) { if (p[0] < lo) lo = p[0]; if (p[0] > hi) hi = p[0]; }
+        const g = c.createLinearGradient(lo, 0, hi, 0);
+        g.addColorStop(0, shade(sideCol, 0.5)); g.addColorStop(0.28, shade(sideCol, 1.25)); g.addColorStop(0.6, shade(sideCol, 0.85)); g.addColorStop(1, shade(sideCol, 0.38));
         c.beginPath();
         for (let i = 0; i < n; i++) {
-            const j = (i + 1) % n, q = [B[i], B[j], T[j], T[i]];
-            let a = 0; for (let k = 0; k < 4; k++) { const p = q[k], r = q[(k + 1) % 4]; a += p[0] * r[1] - r[0] * p[1]; }
-            if (a < 0) q.reverse();
-            c.moveTo(q[0][0], q[0][1]); c.lineTo(q[1][0], q[1][1]); c.lineTo(q[2][0], q[2][1]); c.lineTo(q[3][0], q[3][1]); c.closePath();
+            const a = (i + 0.5) / n * TAU; if (Math.cos(a) * (CAM.x - x) + Math.sin(a) * (CAM.y - y) <= 0) continue;
+            const j = (i + 1) % n; c.moveTo(B[i][0], B[i][1]); c.lineTo(B[j][0], B[j][1]); c.lineTo(T[j][0], T[j][1]); c.lineTo(T[i][0], T[i][1]); c.closePath();
         }
-        c.fillStyle = side; c.fill();
+        c.fillStyle = g; c.fill();
         pathPts(c, T); c.fillStyle = top; c.fill();
-        if (edge) {
-            if (sidesOnly) { c.beginPath(); c.moveTo(T[0][0], T[0][1]); c.lineTo(T[1][0], T[1][1]); c.moveTo(T[2][0], T[2][1]); c.lineTo(T[3][0], T[3][1]); }
-            c.strokeStyle = edge; c.lineWidth = lw || T[0][2] * 1.2; c.lineJoin = 'round'; c.stroke();
-        }
+        if (o && o.rim) { c.strokeStyle = o.rim; c.lineWidth = o.lw || Math.max(0.8, T[0][2] * 1.2); c.stroke(); }
         return T;
     }
     function rectAround(ax, ay, bx, by, t) {
         const L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L * t, ny = (bx - ax) / L * t;
         return [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]];
     }
-    function floorText(c, text, x, y, size, color, weight) {
-        const o = P(x, y, 0), ax = P(x + 1, y, 0), ay = P(x, y + 1, 0);
-        c.save(); c.setTransform(ax[0] - o[0], ax[1] - o[1], ay[0] - o[0], ay[1] - o[1], o[0], o[1]);
+    // Text printed flat on the playfield (or on a raised surface at height z), turned by ang
+    function floorText(c, text, x, y, size, color, weight, z, ang, track) {
+        z = z || 0; ang = ang || 0;
+        const o = P(x, y, z), ca = Math.cos(ang), sa = Math.sin(ang), ax = P(x + ca, y + sa, z), ay = P(x - sa, y + ca, z);
+        c.save(); c.setTransform(ax[0] - o[0], ax[1] - o[1], ay[0] - o[0], ay[1] - o[1], o[0] + SHX, o[1] + SHY);
         c.font = (weight || 800) + ' ' + size + 'px Inter, "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        if (track && 'letterSpacing' in c) c.letterSpacing = track + 'px';
         c.fillStyle = color; c.fillText(text, 0, 0); c.restore();
     }
-    function glow(c, x, y, r, color, a) {
-        const p = P(x, y, 0), rr = r * p[2];
-        const g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr);
-        g.addColorStop(0, color.replace('A', a)); g.addColorStop(1, color.replace('A', 0));
-        c.fillStyle = g; c.fillRect(p[0] - rr, p[1] - rr, rr * 2, rr * 2);
+    // Light pools and soft spots: a cached radial sprite per color, laid flat on the playfield
+    const spriteCache = {};
+    function sprite(col, hard) {
+        const k = col + (hard ? 'h' : '');
+        if (spriteCache[k]) return spriteCache[k];
+        const s = canvas(64, 64), g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        gr.addColorStop(0, 'rgba(' + col + ',1)'); gr.addColorStop(hard ? 0.55 : 0.22, 'rgba(' + col + ',' + (hard ? 0.8 : 0.5) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)');
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (spriteCache[k] = s);
+    }
+    function glow(c, x, y, r, col, a, z, hard) {
+        z = z || 0;
+        const o = P(x, y, z), ax = P(x + 1, y, z), ay = P(x, y + 1, z);
+        c.save(); c.globalAlpha = Math.max(0, Math.min(1, a)); c.setTransform(ax[0] - o[0], ax[1] - o[1], ay[0] - o[0], ay[1] - o[1], o[0] + SHX, o[1] + SHY);
+        c.drawImage(sprite(col, hard), -r, -r, 2 * r, 2 * r); c.restore();
     }
     function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    // Soft shadows: paths filled through a blurred shadow cast from far off the canvas (works in every browser)
+    function softFill(c, build, color, blur) {
+        c.save(); c.shadowColor = color; c.shadowBlur = blur; c.shadowOffsetX = 20000; c.translate(-20000, 0);
+        c.beginPath(); build(c); c.fillStyle = '#000'; c.fill(); c.restore();
+    }
+    const castFrom = (pts, h) => hull(pts.concat(pts.map(p => [p[0] + SX * h, p[1] + SY * h])));          // a standing object's shadow
+    const lift = (pts, z) => pts.map(p => [p[0] + SX * z, p[1] + SY * z]);                                  // a floating object's shadow
+    const addPoly = (c, pts) => { const q = pts.map(p => P(p[0], p[1], 0)); c.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) c.lineTo(q[i][0], q[i][1]); c.closePath(); };
 
     // Fixed light positions on the playfield
-    const PLANET_C = [260, 625];
-    const planetLights = PLANETS.map((p, i) => { const a = -Math.PI + 0.3 + (Math.PI - 0.6) * i / (PLANETS.length - 1); return { x: PLANET_C[0] + 112 * Math.cos(a), y: PLANET_C[1] + 100 * Math.sin(a), label: p.name.slice(0, 2) }; });
-    const multLights = [2, 3, 4, 5].map((m, i) => ({ m, x: 215 + i * 30, y: 838 }));
-    const SHIELD_L = [260, 982], DROP_ARROW = [[70, 512], [94, 499], [94, 525]], FUEL_ARROW = [[478, 603], [454, 590], [454, 616]];
+    const PLANET_C = [340, 770];
+    const PLANET_LOOK = [['#d1d5db', 7], ['#ef4444', 8], ['#a8a29e', 6], ['#f59e0b', 13], ['#facc15', 11], ['#5eead4', 10], ['#3b82f6', 10], ['#e7c9a9', 6]];
+    const planetLights = PLANETS.map((p, i) => { const a = Math.PI + 0.32 + (Math.PI - 0.64) * i / (PLANETS.length - 1); return { x: PLANET_C[0] + 158 * Math.cos(a), y: PLANET_C[1] + 112 * Math.sin(a), label: p.name, col: PLANET_LOOK[i][0], r: PLANET_LOOK[i][1] }; });
+    const multLights = [2, 3, 4, 5].map((m, i) => ({ m, x: 286 + i * 36, y: 948 }));
+    const SHIELD_L = [340, 1102], KICK_L = [46, 968], LOCK_L = [[300, 528], [380, 528]];
+    const ARROWS = {
+        lorbit: { x: 120, y: 650, dx: -0.46, dy: -0.89, col: '34,211,238' }, lramp: { x: 207, y: 633, dx: -0.381, dy: -0.925, col: '56,189,248' },
+        horizon: { x: 340, y: 566, dx: 0, dy: -1, col: '244,114,182' }, rramp: { x: 473, y: 633, dx: 0.381, dy: -0.925, col: '251,191,36' },
+        rorbit: { x: 560, y: 650, dx: 0.46, dy: -0.89, col: '34,211,238' }
+    };
+    const arrowPts = a => { const px = -a.dy, py = a.dx, f = (u, v) => [a.x + a.dx * u + px * v, a.y + a.dy * u + py * v]; return [f(20, 0), f(-6, 15), f(-14, 15), f(2, 0), f(-14, -15), f(-6, -15)]; };
+    const arrowPts2 = a => arrowPts({ x: a.x - a.dx * 18, y: a.y - a.dy * 18, dx: a.dx, dy: a.dy });
 
+    // ── The playfield layer: cabinet, art, inserts, and shadows. Drawn once per size. ─────────
     function buildFloor() {
-        floor = document.createElement('canvas'); floor.width = cv.width; floor.height = cv.height;
-        const c = floor.getContext('2d');
-        c.fillStyle = '#04060d'; c.fillRect(0, 0, floor.width, floor.height);
+        floor = canvas(cv.width, cv.height);
+        const c = floor.getContext('2d'), k0 = P(CX, 600, 0)[2];
+        c.fillStyle = '#04050c'; c.fillRect(0, 0, floor.width, floor.height);
+        // Cabinet side rails: the outer faces, the top, then the inner faces that the camera sees
+        const n = OUTLINE.length;
+        for (let i = 0; i < n - 1; i++) {
+            const a = CAB[i], b = CAB[i + 1], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1, nx = ey / l, ny = -ex / l;   // outward
+            if (nx * (CAM.x - a[0]) + ny * (CAM.y - a[1]) <= 0) continue;
+            const q = [P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], RIM), P(a[0], a[1], RIM)];
+            pathPts(c, q); c.fillStyle = shade('#2a1e57', lit(nx, ny) * 0.8); c.fill();
+        }
+        for (let i = 0; i < n - 1; i++) {
+            const q = [P(OUTLINE[i][0], OUTLINE[i][1], RIM), P(OUTLINE[i + 1][0], OUTLINE[i + 1][1], RIM), P(CAB[i + 1][0], CAB[i + 1][1], RIM), P(CAB[i][0], CAB[i][1], RIM)];
+            const ex = OUTLINE[i + 1][0] - OUTLINE[i][0], ey = OUTLINE[i + 1][1] - OUTLINE[i][1], l = Math.hypot(ex, ey) || 1;
+            pathPts(c, q); c.fillStyle = shade('#5b3fa8', 0.75 + 0.45 * Math.max(0, (ey / l) * LX + (-ex / l) * LY)); c.fill();
+        }
+        c.save(); c.beginPath(); for (let i = 0; i < n - 1; i++) { const p = P(OUTLINE[i][0], OUTLINE[i][1], RIM), q = P(OUTLINE[i + 1][0], OUTLINE[i + 1][1], RIM); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); }
+        c.strokeStyle = 'rgba(221,214,254,.55)'; c.lineWidth = Math.max(1, 1.6 * k0); c.stroke(); c.restore();
+        for (let i = 0; i < n - 1; i++) {
+            const a = OUTLINE[i], b = OUTLINE[i + 1], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1, nx = -ey / l, ny = ex / l;   // inward
+            if (nx * (CAM.x - a[0]) + ny * (CAM.y - a[1]) <= 0) continue;
+            const q = [P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], RIM), P(a[0], a[1], RIM)];
+            const g = c.createLinearGradient(0, q[0][1], 0, q[3][1]); g.addColorStop(0, shade('#1a1240', lit(nx, ny) * 0.8)); g.addColorStop(1, shade('#3b2a80', lit(nx, ny)));
+            pathPts(c, q); c.fillStyle = g; c.fill();
+        }
+        // Playfield art, clipped to the outline
         c.save(); pathPts(c, OUTLINE.map(p => P(p[0], p[1], 0))); c.clip();
-        const g = c.createLinearGradient(0, P(280, 0, 0)[1], 0, P(280, TL, 0)[1]);
-        g.addColorStop(0, '#1d1145'); g.addColorStop(0.5, '#0e1233'); g.addColorStop(1, '#080b1f');
+        const g = c.createLinearGradient(0, P(CX, 0, 0)[1], 0, P(CX, BOT, 0)[1]);
+        g.addColorStop(0, '#211052'); g.addColorStop(0.35, '#130f3a'); g.addColorStop(0.7, '#0b0d2a'); g.addColorStop(1, '#070816');
         c.fillStyle = g; c.fillRect(0, 0, floor.width, floor.height);
-        [[150, 250, 230, 'rgba(168,85,247,A)', 0.28], [420, 660, 250, 'rgba(34,211,238,A)', 0.14], [250, 900, 210, 'rgba(236,72,153,A)', 0.14], [330, 110, 190, 'rgba(99,102,241,A)', 0.22]]
+        // nebulae
+        [[160, 330, 300, '168,85,247', 0.32], [520, 760, 320, '34,211,238', 0.16], [300, 960, 260, '236,72,153', 0.15], [380, 150, 260, '99,102,241', 0.3], [110, 760, 200, '59,130,246', 0.16]]
             .forEach(([x, y, r, col, a]) => glow(c, x, y, r, col, a));
-        const rnd = rng(11);
-        for (let i = 0; i < 240; i++) { const p = P(20 + rnd() * 520, 15 + rnd() * TL, 0), s = (0.5 + rnd() * 1.6) * p[2]; c.fillStyle = 'rgba(255,255,255,' + (0.3 + rnd() * 0.6).toFixed(2) + ')'; c.fillRect(p[0], p[1], s, s); }
-        flat(c, [[500, 330], [540, 330], [540, TL + 30], [500, TL + 30]], 0, 'rgba(0,0,0,.35)');
+        // the Sun behind the pop bumpers, and the orbits of the grand tour around it
+        glow(c, 375, 280, 230, '251,146,60', 0.38); glow(c, 375, 280, 120, '253,224,71', 0.45);
+        c.lineWidth = Math.max(0.7, 1.2 * k0);
+        for (let i = 0; i < 6; i++) {
+            const rx = 150 + i * 80, ry = 120 + i * 92, pts = arc(375, 280, 1, 0, TAU, 90).map(([x, y]) => P(375 + (x - 375) * rx, 280 + (y - 280) * ry, 0));
+            c.beginPath(); pts.forEach((p, j) => j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = 'rgba(196,181,253,' + (0.22 - i * 0.025).toFixed(3) + ')'; c.setLineDash([6 * k0, 7 * k0]); c.stroke();
+        }
+        c.setLineDash([]);
+        const rnd = rng(17);
+        for (let i = 0; i < 420; i++) {
+            const x = 20 + rnd() * 680, y = 15 + rnd() * (BOT - 15), p = P(x, y, 0), s = (0.4 + rnd() * 1.5) * p[2], a = 0.25 + rnd() * 0.6;
+            c.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; c.fillRect(p[0], p[1], s, s);
+            if (rnd() < 0.05) { c.fillStyle = 'rgba(226,232,255,' + (a * 0.5).toFixed(2) + ')'; c.fillRect(p[0] - s * 3, p[1] + s * 0.3, s * 7, s * 0.4); c.fillRect(p[0] + s * 0.3, p[1] - s * 3, s * 0.4, s * 7); }
+        }
+        // an asteroid field by the drop targets, and a comet over the left ramp's mouth
+        const rk = rng(5);
+        for (let i = 0; i < 26; i++) { const x = 560 + rk() * 90, y = 560 + rk() * 160, r = 2 + rk() * 5; flat(c, circ(x, y, r, 7).map(p => [p[0] + (rk() - 0.5) * r * 0.6, p[1] + (rk() - 0.5) * r * 0.6]), 0, 'rgba(' + (120 + rk() * 60 | 0) + ',' + (100 + rk() * 40 | 0) + ',90,.55)'); }
+        for (let i = 0; i < 14; i++) glow(c, 236 + i * 7, 470 - i * 11, 18 - i, '125,211,252', 0.22 - i * 0.012);
+        glow(c, 236, 470, 9, '240,249,255', 0.9, 0, true);
+        // shooter lane
+        flat(c, [[XS, GATE_Y], [700, 318], [700, BOT], [XS, BOT]], 0, 'rgba(0,0,0,.35)');
         c.strokeStyle = 'rgba(167,139,250,.35)';
-        for (let y = 880; y > 420; y -= 70) { const p = [[508, y + 14], [520, y], [532, y + 14]].map(q => P(q[0], q[1], 0)); c.lineWidth = 2.2 * p[1][2]; c.beginPath(); c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]); c.lineTo(p[2][0], p[2][1]); c.stroke(); }
-        // Ringed planet decal
-        const [px, py] = PLANET_C, rho = -0.25, ring = t => [px + 92 * Math.cos(t) * Math.cos(rho) - 26 * Math.sin(t) * Math.sin(rho), py + 92 * Math.cos(t) * Math.sin(rho) + 26 * Math.sin(t) * Math.cos(rho)];
-        const ringPass = (a0, a1) => { const pts = []; for (let i = 0; i <= 30; i++) pts.push(P(...ring(a0 + (a1 - a0) * i / 30), 0)); c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); pts.forEach(p => c.lineTo(p[0], p[1])); c.lineWidth = 9 * pts[15][2]; c.strokeStyle = 'rgba(251,191,36,.5)'; c.stroke(); };
-        ringPass(Math.PI, 2 * Math.PI);
-        const pc = P(px, py, 0), pr = 46 * pc[2], pg = c.createRadialGradient(pc[0] - pr * 0.35, pc[1] - pr * 0.4, pr * 0.1, pc[0], pc[1], pr * 1.1);
+        for (let y = 1080; y > 420; y -= 70) { const p = [[668, y + 14], [680, y], [692, y + 14]].map(q => P(q[0], q[1], 0)); c.lineWidth = 2.2 * p[1][2]; c.beginPath(); c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]); c.lineTo(p[2][0], p[2][1]); c.stroke(); }
+        // the Event Horizon: an accretion disk around a dark hole, as wide as the dish it sits in
+        for (let i = 9; i >= 0; i--) flat(c, circ(SAUCER.x, SAUCER.y, 16 + i * (HZ_R - 16) / 9, 40), 0, 'rgba(' + (250 - i * 10) + ',' + (140 - i * 9) + ',' + (60 + i * 14) + ',' + (0.05 + (9 - i) * 0.035).toFixed(3) + ')');
+        c.lineWidth = Math.max(1, 2 * k0);
+        for (let i = 0; i < 3; i++) { c.beginPath(); arc(SAUCER.x, SAUCER.y, 24 + i * 14, i * 2.1, i * 2.1 + 3.6, 24).forEach((p, j) => { const q = P(p[0], p[1], 0); j ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.strokeStyle = 'rgba(254,215,170,' + (0.5 - i * 0.12) + ')'; c.stroke(); }
+        flat(c, circ(SAUCER.x, SAUCER.y, 15, 30), 0, '#000');
+        pathPts(c, circ(SAUCER.x, SAUCER.y, 15.5, 30).map(p => P(p[0], p[1], 0))); c.strokeStyle = 'rgba(203,213,225,.8)'; c.lineWidth = Math.max(1, 2.2 * k0); c.stroke();
+        // the ringed planet in the middle, under the planet lights
+        const [px, py] = PLANET_C, rho = -0.22, ring = t => [px + 96 * Math.cos(t) * Math.cos(rho) - 26 * Math.sin(t) * Math.sin(rho), py + 96 * Math.cos(t) * Math.sin(rho) + 26 * Math.sin(t) * Math.cos(rho)];
+        const ringPass = (a0, a1) => { const pts = []; for (let i = 0; i <= 30; i++) pts.push(P(...ring(a0 + (a1 - a0) * i / 30), 0)); c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); pts.forEach(p => c.lineTo(p[0], p[1])); c.lineWidth = 9 * pts[15][2]; c.strokeStyle = 'rgba(251,191,36,.45)'; c.stroke(); };
+        ringPass(Math.PI, TAU);
+        const pc = P(px, py, 0), pr = 44 * pc[2], pg = c.createRadialGradient(pc[0] - pr * 0.35, pc[1] - pr * 0.4, pr * 0.1, pc[0], pc[1], pr * 1.1);
         pg.addColorStop(0, '#fde68a'); pg.addColorStop(0.5, '#d97706'); pg.addColorStop(1, '#451a03');
-        pathPts(c, circ(px, py, 46, 40).map(q => P(q[0], q[1], 0))); c.fillStyle = pg; c.fill();
+        pathPts(c, circ(px, py, 44, 40).map(q => P(q[0], q[1], 0))); c.fillStyle = pg; c.fill();
         c.save(); c.clip(); c.strokeStyle = 'rgba(120,53,15,.45)';
         [-18, -6, 8, 20].forEach(o => { const a = P(px - 50, py + o, 0), b = P(px + 50, py + o + 4, 0); c.lineWidth = 4 * a[2]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); });
         c.restore();
         ringPass(0, Math.PI);
-        planetLights.forEach(l => { flat(c, circ(l.x, l.y, 10, 18), 0, '#1e1b4b'); floorText(c, l.label, l.x, l.y + 19, 10, 'rgba(226,232,240,.7)', 700); });
-        floorText(c, 'ORBIT', 260, 762, 38, 'rgba(192,132,252,.85)', 900);
-        floorText(c, 'GRAND TOUR OF THE SOLAR SYSTEM', 260, 792, 11, 'rgba(226,232,240,.55)', 700);
-        multLights.forEach(l => { flat(c, circ(l.x, l.y, 9, 16), 0, '#1e1b4b'); floorText(c, l.m + '×', l.x, l.y + 17, 9, 'rgba(226,232,240,.6)', 700); });
-        flat(c, circ(SHIELD_L[0], SHIELD_L[1], 12, 20), 0, '#052e16'); floorText(c, 'SHIELD', SHIELD_L[0], SHIELD_L[1] + 21, 10, 'rgba(134,239,172,.6)', 800);
-        lanes.forEach(l => flat(c, circ(l.x, 172, 9, 16), 0, '#1e1b4b'));
-        flat(c, DROP_ARROW, 0, '#3b2205'); flat(c, FUEL_ARROW, 0, '#083344');
-        bumpers.forEach(b => { pathPts(c, circ(b.x, b.y, 36, 28).map(q => P(q[0], q[1], 0))); c.strokeStyle = 'rgba(217,70,239,.25)'; c.lineWidth = 3 * P(b.x, b.y, 0)[2]; c.stroke(); });
-        // Wormhole: a swirl sinking into a dark hole
-        for (let i = 6; i >= 0; i--) flat(c, circ(SAUCER.x, SAUCER.y, 15 + i * 3, 28), 0, 'rgba(' + (88 + i * 14) + ',28,' + (135 + i * 12) + ',' + (0.12 + (6 - i) * 0.06).toFixed(2) + ')');
-        flat(c, circ(SAUCER.x, SAUCER.y, 14, 28), 0, '#000');
-        floorText(c, 'WORMHOLE', SAUCER.x, SAUCER.y + 40, 10, 'rgba(216,180,254,.7)', 800);
-        floorText(c, 'FUEL', 466, 572, 10, 'rgba(103,232,249,.7)', 800);
+        // inserts, unlit: planets, arrows, lanes, multipliers, shield, kickback, lock
+        planetLights.forEach(l => { flat(c, circ(l.x, l.y, 13, 20), 0, 'rgba(15,12,40,.9)'); flat(c, circ(l.x, l.y, l.r * 0.8, 18), 0, shade(l.col, 0.35)); floorText(c, l.label.toUpperCase(), l.x + (l.label === 'Neptune' ? -8 : 0), l.y + 23, 10, 'rgba(226,232,240,.72)', 700, 0, 0, 0.3); });
+        floorText(c, 'ORBIT', CX, 872, 44, 'rgba(192,132,252,.85)', 900, 0, 0, 2);
+        floorText(c, 'GRAND TOUR OF THE SOLAR SYSTEM', CX, 905, 11, 'rgba(226,232,240,.55)', 700, 0, 0, 1.5);
+        multLights.forEach(l => { flat(c, circ(l.x, l.y, 11, 18), 0, '#1e1b4b'); floorText(c, l.m + '×', l.x, l.y + 1, 11, 'rgba(226,232,240,.7)', 800); });
+        flat(c, circ(SHIELD_L[0], SHIELD_L[1], 13, 22), 0, '#052e16'); floorText(c, 'SHIELD', SHIELD_L[0], SHIELD_L[1] - 23, 11, 'rgba(134,239,172,.75)', 800, 0, 0, 1);
+        flat(c, rectAround(KICK_L[0], KICK_L[1] - 28, KICK_L[0], KICK_L[1] + 28, 10), 0, '#3b1a06'); floorText(c, 'KICKBACK', KICK_L[0], KICK_L[1], 10, 'rgba(253,186,116,.85)', 800, 0, Math.PI / 2, 0.5);
+        LOCK_L.forEach(([x, y]) => flat(c, circ(x, y, 10, 18), 0, '#12233b')); floorText(c, 'LOCK', CX, 528, 12, 'rgba(147,197,253,.85)', 800, 0, 0, 1.5);
+        lanes.forEach(l => flat(c, circ(l.x, 175, 10, 18), 0, '#2a1c05'));
+        for (const id of SHOTS) { const a = ARROWS[id]; flat(c, arrowPts(a), 0, 'rgba(' + a.col + ',.16)'); flat(c, arrowPts2(a), 0, 'rgba(' + a.col + ',.1)'); }
+        floorText(c, 'EVENT HORIZON', SAUCER.x, SAUCER.y + 66, 12, 'rgba(253,186,116,.9)', 800, 0, 0, 1);
+        // the target banks' names, clear of the ramp returns that pass over the orbit lanes
+        floorText(c, 'ASTEROID BELT', 546, 748, 10, 'rgba(253,230,138,.75)', 800, 0, -1.29, 0.6);
+        floorText(c, 'FLARE', 134, 748, 10, 'rgba(103,232,249,.8)', 800, 0, 1.29, 0.8);
+        floorText(c, 'PULSAR', 45, 445, 10, 'rgba(216,180,254,.8)', 800, 0, -Math.PI / 2, 0.6);
+        // playfield lighting: a warm glow by the flippers, a cool one in the middle
+        glow(c, CX, 1050, 260, '251,113,133', 0.12); glow(c, CX, 640, 330, '129,140,248', 0.1);
+        // soft shadows of everything that stands on or floats over the playfield
+        const k = P(CX, 600, 0)[2];
+        softFill(c, cc => {
+            for (const w of walls) if (w.draw || w.kind === 'drop' || w.kind === 'flare') addPoly(cc, castFrom(rectAround(w.ax, w.ay, w.bx, w.by, Math.max(2.5, w.rad)), w.h));
+            for (const o of circles) addPoly(cc, castFrom(circ(o.x, o.y, o.r + (o.kind === 'bumper' ? 5 : 0), 14), o.kind === 'bumper' ? 28 : 22));
+            for (const s of slings) addPoly(cc, castFrom([s.A, s.B, s.C], 18));
+            addPoly(cc, castFrom([...CURVE, FACE[1], [20, 450]], 26)); addPoly(cc, castFrom([...CURVE.map(mir), mir(FACE[1]), mir([20, 450])], 26));
+        }, 'rgba(0,0,0,.55)', 5 * k);
+        softFill(c, cc => {
+            for (const s of slings) addPoly(cc, lift(plasticOf(s), 38));
+            for (const r of ramps) for (let i = 0; i < r.n - 1; i += 2) {
+                const j = Math.min(r.n - 1, i + 2), wi = r.HW[i], wj = r.HW[j], zi = r.Z[i], zj = r.Z[j];
+                addPoly(cc, [[r.X[i] - r.TY[i] * wi + SX * zi, r.Y[i] + r.TX[i] * wi + SY * zi], [r.X[j] - r.TY[j] * wj + SX * zj, r.Y[j] + r.TX[j] * wj + SY * zj],
+                    [r.X[j] + r.TY[j] * wj + SX * zj, r.Y[j] - r.TX[j] * wj + SY * zj], [r.X[i] + r.TY[i] * wi + SX * zi, r.Y[i] - r.TX[i] * wi + SY * zi]]);
+            }
+        }, 'rgba(0,0,0,.34)', 12 * k);
         c.restore();
     }
+    // The plastic over a slingshot: its triangle, a little larger
+    function plasticOf(s) { const cx = (s.A[0] + s.B[0] + s.C[0]) / 3, cy = (s.A[1] + s.B[1] + s.C[1]) / 3; return [s.A, s.B, s.C].map(p => [cx + (p[0] - cx) * 1.28, cy + (p[1] - cy) * 1.2]); }
 
-    // Static wall pieces, split short so they sort well against the ball
-    const pieces = [];
-    const STYLE = { outer: ['#1c1533', '#3b1d6e', '#c084fc'], wall: ['#141a33', '#2e1065', '#a78bfa'], divider: ['#141a33', '#2e1065', '#a78bfa'], rubber: ['#4a0d2a', '#9d174d', '#f9a8d4'], gate: ['#1e293b', '#475569', '#cbd5e1'] };
-    for (const w of walls) {
-        if (!w.draw) continue;
-        const L = Math.hypot(w.bx - w.ax, w.by - w.ay), n = Math.max(1, Math.ceil(L / 40));
-        for (let i = 0; i < n; i++) {
-            const ax = w.ax + (w.bx - w.ax) * i / n, ay = w.ay + (w.by - w.ay) * i / n, bx = w.ax + (w.bx - w.ax) * (i + 1) / n, by = w.ay + (w.by - w.ay) * (i + 1) / n;
-            pieces.push({ pts: rectAround(ax, ay, bx, by, Math.max(2.5, w.rad)), h: w.h, key: Math.max(ay, by), style: STYLE[w.kind] || STYLE.wall });
+    // ── Static pieces: walls, posts, slings, plastics, ramps, apron. Each has a depth key (its nearest point) and a
+    // screen box; they are drawn once, far to near, into their own layer. A moving piece in front of them is simply
+    // drawn over that layer; for a moving piece behind one, the static piece is drawn again, clipped to the moving one.
+    let statics = [];
+    function addStatic(pts3, draw, extra) {
+        let key = Infinity, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const p of pts3) { const d = depth(p[0], p[1], p[2]); if (d < key) key = d; const q = P(p[0], p[1], p[2]); if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+        statics.push(Object.assign({ key, x0, y0, x1, y1, draw }, extra));
+    }
+    const box3 = (pts, z0, z1) => pts.map(p => [p[0], p[1], z0]).concat(pts.map(p => [p[0], p[1], z1]));
+    const WALL = { wall: ['#2a2f63', '#4b4f9a', 'rgba(199,210,254,.8)'], divider: ['#3f4a63', '#a3b1c6', 'rgba(241,245,249,.9)'], rubber: ['#7a1240', '#db2777', 'rgba(251,207,232,.9)'], gate: ['#334155', '#94a3b8', 'rgba(226,232,240,.9)'], rampwall: ['#4b5568', '#cbd5e1', 'rgba(248,250,252,.9)'] };
+    function buildStatics() {
+        statics = [];
+        for (const w of walls) {
+            if (!w.draw) continue;
+            const st = WALL[w.kind] || WALL.wall, L = Math.hypot(w.bx - w.ax, w.by - w.ay), n = Math.max(1, Math.ceil(L / 36)), t = Math.max(2.5, w.rad);
+            for (let i = 0; i < n; i++) {
+                const ax = w.ax + (w.bx - w.ax) * i / n, ay = w.ay + (w.by - w.ay) * i / n, bx = w.ax + (w.bx - w.ax) * (i + 1) / n, by = w.ay + (w.by - w.ay) * (i + 1) / n, pts = rectAround(ax, ay, bx, by, t);
+                addStatic(box3(pts, 0, w.h), c => prism(c, pts, 0, w.h, st[0], { top: st[1], rim: st[2], lw: Math.max(0.8, P(ax, ay, w.h)[2] * 1.2) }));
+            }
         }
+        // the orbit exit blocks, solid under their curved walls
+        for (const m of [p => p, mir]) {
+            const pts = [...CURVE, FACE[1], [20, 450]].map(m);
+            const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+            addStatic(box3(pts, 0, 26), c => { const T = pts.map(p => P(p[0], p[1], 25.9)); pathPts(c, T); const g = c.createLinearGradient(T[0][0], T[0][1], T[9][0], T[9][1]); g.addColorStop(0, '#2b2466'); g.addColorStop(1, '#3d2f86'); c.fillStyle = g; c.fill(); floorText(c, '✦', mx, my, 18, 'rgba(196,181,253,.55)', 400, 26); });
+        }
+        for (const o of circles) {
+            if (o.kind !== 'post') continue;
+            addStatic(box3(circ(o.x, o.y, o.r + 1, 8), 0, 24), c => { cylinder(c, o.x, o.y, o.r + 1, 0, 16, '#9d174d', '#f472b6'); cylinder(c, o.x, o.y, o.r * 0.55, 16, 24, '#94a3b8', '#f8fafc'); });
+        }
+        for (const s of slings) {
+            const tri = [s.A, s.B, s.C], pl = plasticOf(s);
+            addStatic(box3(tri, 0, 20), c => {
+                prism(c, tri, 0, 18, '#241a52', { top: '#33246e' });
+                const a = P(s.A[0], s.A[1], 9), b = P(s.C[0], s.C[1], 9); c.strokeStyle = '#f472b6'; c.lineWidth = 6 * a[2]; c.lineCap = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+                for (const p of tri) cylinder(c, p[0], p[1], 4, 0, 38, '#94a3b8', '#e2e8f0');
+            });
+            addStatic(box3(pl, 36, 39), c => {
+                const T = pl.map(p => P(p[0], p[1], 38)); pathPts(c, T);
+                const g = c.createLinearGradient(T[0][0], T[0][1], T[2][0], T[2][1]); g.addColorStop(0, 'rgba(244,114,182,.5)'); g.addColorStop(1, 'rgba(168,85,247,.42)');
+                c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(253,224,255,.85)'; c.lineWidth = Math.max(1, 1.6 * T[0][2]); c.stroke();
+                const m = [(pl[0][0] + pl[1][0] + pl[2][0]) / 3, (pl[0][1] + pl[1][1] + pl[2][1]) / 3]; floorText(c, '★', m[0], m[1], 16, 'rgba(255,255,255,.75)', 400, 38.5);
+            }, { glass: true });
+        }
+        // spinner brackets
+        for (const x of [spinner.x0, spinner.x1]) addStatic(box3(circ(x, spinner.y, 3, 6), 0, 34), c => cylinder(c, x, spinner.y, 2.6, 0, 34, '#94a3b8', '#f1f5f9'));
+        // ramps: plastic floor and walls with metal rails, on posts, in short pieces
+        for (const r of ramps) {
+            const step = 3;
+            for (let i = 0; i < r.n - 1; i += step) {
+                const j = Math.min(r.n - 1, i + step);
+                const E = m => [[r.X[m] - r.TY[m] * r.HW[m], r.Y[m] + r.TX[m] * r.HW[m], r.Z[m]], [r.X[m] + r.TY[m] * r.HW[m], r.Y[m] - r.TX[m] * r.HW[m], r.Z[m]]];
+                const [a1, a2] = E(i), [b1, b2] = E(j), pts = [a1, a2, b1, b2].flatMap(p => [p, [p[0], p[1], p[2] + 11]]);
+                const supp = Math.floor(r.S[j] / 110) > Math.floor(r.S[i] / 110) && r.Z[j] > 14;
+                if (supp) pts.push([a1[0], a1[1], 0], [a2[0], a2[1], 0]);
+                addStatic(pts, c => drawRampPiece(c, r, i, j, supp), { ramp: r, s0: r.S[i], s1: r.S[j], glass: true });
+            }
+            // the ramp's name printed across its entrance, a line or two (the first word listed is the nearer line)
+            const words = r.id === 'lramp' ? ['COMET'] : ['ASSIST', 'GRAVITY'], ink = r.id === 'lramp' ? 'rgba(224,242,254,.92)' : 'rgba(254,249,195,.92)';
+            words.forEach((wd, k) => {
+                let i = 0; while (i < r.n - 2 && r.S[i] < 44 + k * 13) i++;
+                const ang = Math.atan2(r.TX[i], -r.TY[i]), x = r.X[i], y = r.Y[i], z = r.Z[i] + 0.8, hw = r.HW[i];
+                addStatic([[x - r.TY[i] * hw, y + r.TX[i] * hw, z], [x + r.TY[i] * hw, y - r.TX[i] * hw, z]], c => floorText(c, wd, x, y, words.length > 1 ? 8 : 10, ink, 900, z, ang, 1.2), { ramp: r, s0: r.S[i] - 6, s1: r.S[i] + 6, glass: true });
+                statics[statics.length - 1].key -= 15;          // over the plastic it is printed on
+            });
+        }
+        // apron and the front of the cabinet
+        const APRON = [[20, 1150], [252, 1150], [292, 1168], [388, 1168], [428, 1150], [XS, 1150], [XS, BOT + 6], [20, BOT + 6]];
+        addStatic(box3(APRON, 0, 16), c => {
+            prism(c, APRON, 0, 16, '#1b1440', { top: '#251a5a', rim: 'rgba(196,181,253,.6)' });
+            // the hints sit high on the apron, where a low camera still sees them over the front rail
+            floorText(c, 'ORBIT PINBALL', 130, 1164, 13, 'rgba(216,180,254,.8)', 900, 16, 0, 2); floorText(c, 'ORBIT PINBALL', 550, 1164, 13, 'rgba(216,180,254,.8)', 900, 16, 0, 2);
+            floorText(c, 'LOCK 2 BALLS FOR MULTIBALL', 130, 1182, 10, 'rgba(203,213,225,.78)', 700, 16, 0, 0.6); floorText(c, 'RAMPS LIGHT THE LOCK', 550, 1182, 10, 'rgba(203,213,225,.78)', 700, 16, 0, 0.6);
+        });
+        const FRONT = [[-10, BOT + 6], [730, BOT + 6], [730, BOT + 36], [-10, BOT + 36]];
+        addStatic(box3(FRONT, 0, RIM), c => prism(c, FRONT, 0, RIM, '#2a1e57', { top: '#4a3596', rim: 'rgba(221,214,254,.5)' }));
+        statics.sort((a, b) => b.key - a.key);
+    }
+    function drawRampPiece(c, r, i, j, supp) {
+        const col = r.col, Lw = m => [r.X[m] - r.TY[m] * r.HW[m], r.Y[m] + r.TX[m] * r.HW[m]], Rw = m => [r.X[m] + r.TY[m] * r.HW[m], r.Y[m] - r.TX[m] * r.HW[m]];
+        const l1 = Lw(i), l2 = Lw(j), r1 = Rw(i), r2 = Rw(j), zi = r.Z[i], zj = r.Z[j];
+        if (supp) { for (const p of [l1, r1]) { const a = P(p[0], p[1], 0), b = P(p[0], p[1], zi); c.strokeStyle = 'rgba(148,163,184,.85)'; c.lineWidth = Math.max(1, 2.4 * a[2]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }
+        const A = P(l1[0], l1[1], zi), B = P(l2[0], l2[1], zj), C = P(r2[0], r2[1], zj), D = P(r1[0], r1[1], zi);
+        const tilt = Math.max(0, Math.min(1, (r.DZ[i] + 0.3) / 0.6));
+        pathPts(c, [A, B, C, D]); c.fillStyle = shade(col, 0.45 + 0.35 * tilt, 0.34); c.fill();
+        // side walls
+        const At = P(l1[0], l1[1], zi + 11), Bt = P(l2[0], l2[1], zj + 11), Ct = P(r2[0], r2[1], zj + 11), Dt = P(r1[0], r1[1], zi + 11);
+        pathPts(c, [A, B, Bt, At]); c.fillStyle = shade(col, 0.6, 0.3); c.fill();
+        pathPts(c, [D, C, Ct, Dt]); c.fillStyle = shade(col, 0.8, 0.3); c.fill();
+        // rails on top of the walls
+        c.lineCap = 'round'; c.lineWidth = Math.max(1, 2.6 * At[2]); c.strokeStyle = 'rgba(226,232,240,.95)';
+        c.beginPath(); c.moveTo(At[0], At[1]); c.lineTo(Bt[0], Bt[1]); c.moveTo(Dt[0], Dt[1]); c.lineTo(Ct[0], Ct[1]); c.stroke();
+        c.lineWidth = Math.max(0.6, 1 * At[2]); c.strokeStyle = shade(col, 1.3, 0.9);
+        c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.moveTo(D[0], D[1]); c.lineTo(C[0], C[1]); c.stroke();
+        if (i === 0) { pathPts(c, [P(l1[0], l1[1], 0), P(r1[0], r1[1], 0), P(r1[0], r1[1], 3), P(l1[0], l1[1], 3)]); c.fillStyle = '#cbd5e1'; c.fill(); }   // the metal lip at the mouth
+    }
+    function buildLayers() {
+        buildStatics(); buildFloor();
+        still = canvas(cv.width, cv.height);
+        const c = still.getContext('2d');
+        for (const s of statics) s.draw(c);
+        if (!ballSprite) ballSprite = makeBallSprite();
+    }
+    // The ball: a polished steel sphere with the playfield's purple in its lower half and the lights in its top
+    let ballSprite = null;
+    function makeBallSprite() {
+        const S = 96, s = canvas(S, S), g = s.getContext('2d'), R0 = S / 2;
+        let gr = g.createRadialGradient(R0 * 0.72, R0 * 0.62, R0 * 0.04, R0, R0, R0);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.16, '#eef2f8'); gr.addColorStop(0.5, '#a2acbd'); gr.addColorStop(0.82, '#424b5e'); gr.addColorStop(1, '#141824');
+        g.beginPath(); g.arc(R0, R0, R0 - 0.5, 0, TAU); g.fillStyle = gr; g.fill();
+        g.save(); g.clip();
+        gr = g.createLinearGradient(0, R0 * 1.05, 0, S); gr.addColorStop(0, 'rgba(139,92,246,0)'); gr.addColorStop(1, 'rgba(168,85,247,.6)'); g.fillStyle = gr; g.fillRect(0, R0 * 1.05, S, R0);
+        g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, R0 * 1.02, S, R0 * 0.05);
+        gr = g.createRadialGradient(R0 * 1.55, R0 * 1.5, 0, R0 * 1.55, R0 * 1.5, R0 * 0.6); gr.addColorStop(0, 'rgba(34,211,238,.45)'); gr.addColorStop(1, 'rgba(34,211,238,0)'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
+        g.restore();
+        gr = g.createRadialGradient(R0 * 0.66, R0 * 0.58, 0, R0 * 0.66, R0 * 0.58, R0 * 0.34); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(R0 * 0.66, R0 * 0.58, R0 * 0.34, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(R0 * 0.6, R0 * 0.5, R0 * 0.12, R0 * 0.07, -0.6, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = S * 0.025; g.beginPath(); g.arc(R0, R0, R0 * 0.78, 3.6, 4.5); g.stroke();
+        return s;
+    }
+
+    // ── Moving pieces: each frame they are drawn far to near over the static layer ───────────
+    const DYN = [];
+    function dyn(key, hullPts, draw, extra) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const p of hullPts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+        DYN.push(Object.assign({ key, hull: hullPts, x0, y0, x1, y1, draw }, extra));
+    }
+    function keyOf(pts3) { let k = Infinity; for (const p of pts3) { const d = depth(p[0], p[1], p[2]); if (d < k) k = d; } return k; }
+    const proj = pts3 => pts3.map(p => P(p[0], p[1], p[2]));
+    function collectDynamic(now, m, active, blink) {
+        DYN.length = 0;
+        for (const o of bumpers) {
+            const pts = box3(circ(o.x, o.y, o.r + 7, 10), 0, 30);
+            dyn(keyOf(pts), hull(proj(pts)), c => drawBumper(c, o, now, active && m.goal === 'bumpers' && blink));
+        }
+        for (const f of flippers) {
+            const cp = capsule(f), pts = box3(cp, 0, 15);
+            dyn(keyOf(pts), hull(proj(pts)), c => drawFlipper(c, f, cp));
+        }
+        for (const d of drops) {
+            const pts = rectAround(d.ax, d.ay, d.bx, d.by, 4), b3 = box3(pts, 0, d.up ? 26 : 1);
+            dyn(keyOf(b3), hull(proj(b3)), c => {
+                if (d.up) { prism(c, pts, 0, 26, '#b45309', { top: active && m.goal === 'drops' && blink ? '#fef3c7' : '#fbbf24', rim: '#fff7ed' }); const mid = [(d.ax + d.bx) / 2 - 4, (d.ay + d.by) / 2]; floorText(c, '●', mid[0], mid[1], 9, 'rgba(120,53,15,.8)', 400, 26.2); }
+                else flat(c, pts, 0.6, '#2a1606');
+            });
+        }
+        for (const f of flares) {
+            const pts = rectAround(f.ax, f.ay, f.bx, f.by, 3.2), b3 = box3(pts, 0, 24), on = f.flash > 0;
+            dyn(keyOf(b3), hull(proj(b3)), c => {
+                prism(c, pts, 0, 24, on ? '#f0fdff' : f.lit ? '#0891b2' : '#155e75', { top: on ? '#ffffff' : f.lit ? '#a5f3fc' : '#22d3ee', rim: '#cffafe' });
+            });
+        }
+        // spinner blade: a plate turning on a rod across the lane
+        {
+            const s = spinner, a = s.ang, hh = 11, cy = Math.sin(a) * hh, cz = Math.cos(a) * hh, pts = [[s.x0 + 2, s.y - cy, s.z - cz], [s.x1 - 2, s.y - cy, s.z - cz], [s.x1 - 2, s.y + cy, s.z + cz], [s.x0 + 2, s.y + cy, s.z + cz]];
+            dyn(keyOf(pts.concat([[s.x0, s.y + hh, s.z], [s.x1, s.y + hh, s.z]])), hull(proj(pts.concat([[s.x0, s.y, s.z + hh], [s.x1, s.y, s.z + hh], [s.x0, s.y, s.z - hh], [s.x1, s.y, s.z - hh]]))), c => {
+                const q = proj(pts); pathPts(c, q); const f = Math.abs(Math.cos(a)); c.fillStyle = shade('#c4b5fd', 0.45 + 0.6 * f); c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = Math.max(0.8, q[0][2]); c.stroke();
+                const r0 = P(s.x0, s.y, s.z), r1 = P(s.x1, s.y, s.z); c.strokeStyle = '#e2e8f0'; c.lineWidth = Math.max(1, 2 * r0[2]); c.beginPath(); c.moveTo(r0[0], r0[1]); c.lineTo(r1[0], r1[1]); c.stroke();
+            });
+        }
+        { // plunger
+            const py = PLY + plunger.pull * 34, pts = [[668, py], [692, py], [692, py + 38], [668, py + 38]], b3 = box3(pts, 0, 16);
+            const hb = box3([[668, py], [692, py], [692, BOT + 4], [668, BOT + 4]], 0, 16);       // the redraw box covers the spring too
+            dyn(keyOf(b3), hull(proj(hb)), c => {
+                const sp = P(680, py + 38, 8); c.strokeStyle = '#94a3b8'; c.lineWidth = Math.max(1, 1.6 * sp[2]); c.beginPath();
+                for (let i = 0; i <= 10; i++) { const t = i / 10, p = P(680 + (i % 2 ? 8 : -8), py + 38 + (BOT + 4 - py - 38) * t, 8); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+                c.stroke();
+                prism(c, pts, 0, 16, '#64748b', { top: '#e2e8f0', rim: '#f8fafc' });
+            });
+        }
+        for (const b of balls) {
+            const z = b.held ? -BR * 0.85 : (b.ramp ? b.z : b.zv) || 0, p = P(b.x, b.y, z + BR), r = BR * p[2];
+            const key = depth(b.x, b.y, z + BR) - BR, hp = [];
+            for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; hp.push([p[0] + Math.cos(a) * (r + 0.5), p[1] + Math.sin(a) * (r + 0.5)]); }
+            dyn(key, hp, c => {
+                if (b.held) { c.save(); c.beginPath(); c.arc(p[0], p[1] + r * 0.2, r * 1.05, 0, TAU); c.clip(); c.globalAlpha = 0.85; }
+                c.drawImage(ballSprite, p[0] - r, p[1] - r, 2 * r, 2 * r);
+                if (b.held) c.restore();
+            }, { ball: b, z });
+        }
+        DYN.sort((a, b) => b.key - a.key);
     }
     const capsule = f => {
         const [dx, dy, tx, ty] = flipAxis(f), th = Math.atan2(dy, dx), pts = [];
@@ -797,72 +1444,113 @@ document.addEventListener('DOMContentLoaded', () => {
         for (let i = 0; i <= 8; i++) { const a = th - Math.PI / 2 + Math.PI * i / 8; pts.push([tx + f.r1 * Math.cos(a), ty + f.r1 * Math.sin(a)]); }
         return pts;
     };
+    function drawFlipper(c, f, cp) {
+        const T = prism(c, cp, 0, 14, '#9d1d6e', { side: 0.95 });
+        const [, , tx, ty] = flipAxis(f), a = P(f.px, f.py, 14), b = P(tx, ty, 14), g = c.createLinearGradient(a[0], a[1], b[0], b[1]);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#f1e8ff'); g.addColorStop(1, '#d8c8f5');
+        pathPts(c, T); c.fillStyle = g; c.fill(); c.strokeStyle = '#f472b6'; c.lineWidth = Math.max(1.2, 2.4 * a[2]); c.stroke();
+        const p = P(f.px, f.py, 14.5); c.fillStyle = '#a78bfa'; c.beginPath(); c.arc(p[0], p[1], 3.4 * p[2], 0, TAU); c.fill();
+    }
+    function drawBumper(c, o, now, cue) {
+        const on = o.flash > 0;
+        cylinder(c, o.x, o.y, o.r + 7, 0, 5, '#64748b', '#cbd5e1');
+        cylinder(c, o.x, o.y, o.r - 3, 5, 20, on ? '#f5d0fe' : '#7e22ce', on ? '#fdf4ff' : '#c026d3');
+        const T = cylinder(c, o.x, o.y, o.r + 2, 20, 28, on ? '#fae8ff' : '#a21caf', '#000', { rim: on ? '#ffffff' : '#f5d0fe' });
+        const tc = P(o.x, o.y, 28), rr = (o.r + 2) * tc[2], g = c.createRadialGradient(tc[0] - rr * 0.3, tc[1] - rr * 0.35, rr * 0.08, tc[0], tc[1], rr);
+        g.addColorStop(0, on || cue ? '#ffffff' : '#fae8ff'); g.addColorStop(0.45, on ? '#f5d0fe' : cue ? '#f0abfc' : '#d946ef'); g.addColorStop(1, on ? '#e879f9' : '#701a75');
+        pathPts(c, T); c.fillStyle = g; c.fill();
+        floorText(c, '✶', o.x, o.y, 22, on ? 'rgba(255,255,255,.95)' : 'rgba(255,240,255,.55)', 400, 28.3);
+    }
 
+    // ── Render ──────────────────────────────────────────────────────────────────────────────
     function render() {
         if (!floor) return;
         const c = ctx, now = time, blink = reduceMotion.matches || Math.sin(now * 9) > 0, m = mission(), active = state !== 'attract';   // reduced motion: steady lights
+        const sk = shake * dprNow; SHX = sk ? (Math.random() - 0.5) * 2 * sk : 0; SHY = sk ? (Math.random() - 0.5) * 2 * sk : 0;
+        c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#04050c'; c.fillRect(0, 0, cv.width, cv.height);
+        c.setTransform(1, 0, 0, 1, SHX, SHY);
         c.drawImage(floor, 0, 0);
+        // lights on the playfield
         c.globalCompositeOperation = 'lighter';
-        lanes.forEach(l => { if (l.lit || (active && m.goal === 'lanes' && blink)) { flat(c, circ(l.x, 172, 8, 16), 0, l.lit ? '#fbbf24' : '#a16207'); glow(c, l.x, 172, 26, 'rgba(251,191,36,A)', 0.5); } });
-        planetLights.forEach((l, i) => {
-            const done = i < missionIdx % PLANETS.length, cur = active && i === missionIdx % PLANETS.length;
-            if (done || (cur && blink)) { flat(c, circ(l.x, l.y, 9, 18), 0, done ? '#f0abfc' : '#22d3ee'); glow(c, l.x, l.y, 28, done ? 'rgba(240,171,252,A)' : 'rgba(34,211,238,A)', 0.55); }
+        const attract = state === 'attract' || state === 'over', chase = Math.floor(now * 6);
+        lanes.forEach((l, i) => {
+            const sk2 = skill === i && active && (balls.some(b => b.skillBall && !b.launched) || now < skillUntil);
+            if (l.lit || sk2 || (attract && chase % 3 === i)) { flat(c, circ(l.x, 175, 9, 18), 0, sk2 && blink ? '#ffffff' : '#fbbf24'); glow(c, l.x, 175, 30, '251,191,36', sk2 ? (blink ? 0.9 : 0.3) : 0.5); }
         });
-        multLights.forEach(l => { if (mult >= l.m) { flat(c, circ(l.x, l.y, 8, 16), 0, '#fbbf24'); glow(c, l.x, l.y, 22, 'rgba(251,191,36,A)', 0.45); } });
-        if (shieldUntil > now && (shieldUntil - now > 2 || blink)) { flat(c, circ(SHIELD_L[0], SHIELD_L[1], 11, 20), 0, '#22c55e'); glow(c, SHIELD_L[0], SHIELD_L[1], 40, 'rgba(34,197,94,A)', 0.6); }
-        if (active && m.goal === 'drops' && blink) { flat(c, DROP_ARROW, 0, '#f59e0b'); glow(c, 84, 512, 34, 'rgba(245,158,11,A)', 0.5); }
-        if (active && m.goal === 'fuel' && blink) { flat(c, FUEL_ARROW, 0, '#06b6d4'); glow(c, 464, 603, 34, 'rgba(6,182,212,A)', 0.5); }
-        if (active && m.goal === 'wormhole' && blink) glow(c, SAUCER.x, SAUCER.y, 60, 'rgba(192,132,252,A)', 0.6);
-        if (active && m.goal === 'bumpers' && blink) bumpers.forEach(b => glow(c, b.x, b.y, 54, 'rgba(217,70,239,A)', 0.35));
-        c.globalCompositeOperation = 'source-over';
-        if (!msgSeen && active && $('msg').textContent) floorMsg(c, $('msg').textContent);
-        for (const b of balls) if (!b.held) flat(c, circ(b.x + 5, b.y + 3, BR * 0.95, 16), 0, 'rgba(0,0,0,.5)');
-
-        const items = [];
-        for (const p of pieces) items.push([p.key, 0, p]);
-        for (const b of bumpers) items.push([b.y + b.r, 1, b]);
-        for (const o of circles) if (o.kind === 'post') items.push([o.y + o.r, 2, o]);
-        for (const s of slings) items.push([s.C[1], 3, s]);
-        for (const d of drops) items.push([Math.max(d.ay, d.by) + 3, 4, d]);
-        for (const f of fuels) items.push([f.by + 3, 5, f]);
-        for (const f of flippers) items.push([Math.max(f.py, flipAxis(f)[3]) + f.r0, 6, f]);
-        items.push([PLY + plunger.pull * 34 + 38, 7, null]);
-        for (const b of balls) items.push([b.y + BR * 0.9, 8, b]);
-        items.sort((a, b) => a[0] - b[0]);
-        for (const [, kind, o] of items) {
-            if (kind === 0) extrude(c, o.pts, o.h, o.style[0], o.style[1], o.style[2], 0, true);
-            else if (kind === 1) {
-                const lit = o.flash > 0;
-                extrude(c, circ(o.x, o.y, o.r + 5, 22), 7, '#64748b', '#cbd5e1', null);
-                const T = extrude(c, circ(o.x, o.y, o.r, 22), 24, '#4c1d95', '#a21caf', lit ? '#ffffff' : '#f5d0fe', 2.2 * P(o.x, o.y, 24)[2]);
-                const tc = P(o.x, o.y, 24), rr = o.r * tc[2], g = c.createRadialGradient(tc[0] - rr * 0.3, tc[1] - rr * 0.35, rr * 0.1, tc[0], tc[1], rr);
-                g.addColorStop(0, lit ? '#ffffff' : '#fae8ff'); g.addColorStop(0.45, lit ? '#f5d0fe' : '#d946ef'); g.addColorStop(1, lit ? '#e879f9' : '#701a75');
-                pathPts(c, T); c.fillStyle = g; c.fill();
-                if (lit) glow(c, o.x, o.y, 60, 'rgba(240,171,252,A)', 0.45);
-            } else if (kind === 2) extrude(c, circ(o.x, o.y, o.r, 14), 16, '#831843', '#f472b6', '#fbcfe8');
-            else if (kind === 3) {
-                extrude(c, [o.A, o.B, o.C], 18, '#1e1b4b', '#2e1065', '#7c3aed');
-                const a = P(o.A[0], o.A[1], 10), b = P(o.C[0], o.C[1], 10);
-                c.strokeStyle = o.flash > 0 ? '#ffffff' : '#f472b6'; c.lineWidth = 6 * a[2]; c.lineCap = 'round';
-                c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
-            } else if (kind === 4) {
-                const pts = rectAround(o.ax, o.ay, o.bx, o.by, 3.5);
-                if (o.up) extrude(c, pts, 24, '#92400e', active && m.goal === 'drops' && blink ? '#fde68a' : '#fbbf24', '#fef3c7');
-                else flat(c, pts, 0.5, '#3b2205');
-            } else if (kind === 5) extrude(c, rectAround(o.ax, o.ay, o.bx, o.by, 3.5), 22, '#155e75', o.flash > 0 ? '#ecfeff' : '#22d3ee', '#a5f3fc');
-            else if (kind === 6) extrude(c, capsule(o), 14, '#6b21a8', '#f8fafc', '#c084fc', 2 * P(o.px, o.py, 14)[2]);
-            else if (kind === 7) { const py = PLY + plunger.pull * 34; extrude(c, [[508, py], [532, py], [532, py + 38], [508, py + 38]], 16, '#475569', '#e2e8f0', '#94a3b8'); }
-            else if (kind === 8) {
-                const z = o.held ? BR * 0.15 : BR, p = P(o.x, o.y, z), r = BR * p[2];
-                const g = c.createRadialGradient(p[0] - r * 0.35, p[1] - r * 0.4, r * 0.08, p[0], p[1], r);
-                g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, '#e2e8f0'); g.addColorStop(0.75, '#64748b'); g.addColorStop(1, '#1e1b4b');
-                c.globalAlpha = o.held ? 0.55 : 1; c.beginPath(); c.arc(p[0], p[1], r, 0, Math.PI * 2); c.fillStyle = g; c.fill(); c.globalAlpha = 1;
-            }
+        planetLights.forEach((l, i) => {
+            const cur = active && i === missionIdx % PLANETS.length, done = active && i < missionIdx % PLANETS.length, demo = attract && chase % PLANETS.length === i;
+            if (done || (cur && blink) || demo) { flat(c, circ(l.x, l.y, l.r * 0.8, 18), 0, l.col); glow(c, l.x, l.y, 34, cur ? '34,211,238' : '240,171,252', 0.6); }
+        });
+        multLights.forEach(l => { if (mult >= l.m) { flat(c, circ(l.x, l.y, 10, 16), 0, '#fbbf24'); glow(c, l.x, l.y, 24, '251,191,36', 0.45); } });
+        if (shieldUntil > now && (shieldUntil - now > 2 || blink)) { flat(c, circ(SHIELD_L[0], SHIELD_L[1], 12, 20), 0, '#22c55e'); glow(c, SHIELD_L[0], SHIELD_L[1], 44, '34,197,94', 0.6); }
+        if (kickLit) { flat(c, rectAround(KICK_L[0], KICK_L[1] - 28, KICK_L[0], KICK_L[1] + 28, 9), 0, '#c2410c'); glow(c, KICK_L[0], KICK_L[1], 36, '251,146,60', 0.6); }
+        LOCK_L.forEach(([x, y], i) => { if (locked > i || (lockLit && locked === i && blink)) { flat(c, circ(x, y, 9, 18), 0, '#60a5fa'); glow(c, x, y, 26, '96,165,250', 0.6); } });
+        // arrows: lit for the mission (blinking), the lock, a jackpot, and a short flash when made
+        const want = {};
+        if (active && state === 'play') {
+            (goalShots[m.goal] || []).forEach(s => { want[s] = 'm'; });
+            if (m.goal === 'tour') SHOTS.forEach(s => { if (!tour.has(s)) want[s] = 'm'; });
+            if (lockLit) want.horizon = 'l';
+            if (jackpot && balls.length > 1) { want.lramp = 'j'; want.rramp = 'j'; }
         }
+        for (const id of SHOTS) {
+            const a = ARROWS[id], w = want[id], fl = (shotFlash[id] || 0) > 0;
+            const on = fl ? Math.sin(now * 30) > -0.3 : w === 'j' ? blink || Math.sin(now * 18) > 0 : w === 'l' ? true : w === 'm' ? blink : attract && (chase + SHOTS.indexOf(id)) % 5 === 0;
+            if (!on) continue;
+            const col = w === 'j' ? '248,113,113' : w === 'l' ? '96,165,250' : a.col;
+            flat(c, arrowPts(a), 0, 'rgba(' + col + ',.95)'); flat(c, arrowPts2(a), 0, 'rgba(' + col + ',.5)'); glow(c, a.x, a.y - 6, 44, col, 0.55);
+        }
+        if (active && m.goal === 'bumpers' && blink) bumpers.forEach(b => glow(c, b.x, b.y, 58, '217,70,239', 0.35));
+        for (const b of bumpers) if (b.flash > 0) glow(c, b.x, b.y, 70, '240,171,252', 0.6);
+        for (const s of slings) if (s.flash > 0) glow(c, (s.A[0] + s.C[0]) / 2, (s.A[1] + s.C[1]) / 2, 60, '244,114,182', 0.6);
+        for (const f of flares) if (f.lit || f.flash > 0) glow(c, (f.ax + f.bx) / 2 + 12, (f.ay + f.by) / 2, 34, '34,211,238', f.flash > 0 ? 0.8 : 0.45);
+        if (active && m.goal === 'drops' && blink) drops.forEach(d => { if (d.up) glow(c, (d.ax + d.bx) / 2 - 10, (d.ay + d.by) / 2, 30, '251,191,36', 0.5); });
+        if (spinner.w > 2) glow(c, 45, spinner.y, 40, '216,180,254', Math.min(0.7, spinner.w / 40));
+        glow(c, SAUCER.x, SAUCER.y, 44, '251,146,60', (lockLit ? 0.35 : 0.15) + 0.1 * Math.sin(now * 3));
+        for (const b of balls) if (b.held) glow(c, SAUCER.x, SAUCER.y, 64, '251,191,36', 0.5);
+        c.globalCompositeOperation = 'source-over';
+        // shadows: the balls' and the flippers'
+        for (const b of balls) {
+            const z = b.held ? 0 : (b.ramp ? b.z : b.zv) || 0;
+            if (b.held) continue;
+            glow(c, b.x + SX * (z + BR), b.y + SY * (z + BR), BR * (1.25 + z / 50), '0,0,0', Math.max(0.25, 0.75 - z / 160), 0, true);
+            if (z < 4) glow(c, b.x + 1, b.y + 1.5, BR * 0.9, '0,0,0', 0.5, 0, true);
+        }
+        for (const f of flippers) { const cp = capsule(f).map(p => P(p[0] + SX * 12, p[1] + SY * 12, 0)); pathPts(c, cp); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); }
+        c.drawImage(still, 0, 0);
+        // moving pieces, with any static piece in front of them drawn again over them
+        collectDynamic(now, m, active, blink);
+        for (const d of DYN) {
+            d.draw(c);
+            let any = false;
+            for (const s of statics) {
+                if (s.key >= d.key - 0.01) continue;
+                if (s.x1 < d.x0 || s.x0 > d.x1 || s.y1 < d.y0 || s.y0 > d.y1) continue;
+                if (d.ball && s.ramp && ((d.ball.ramp === s.ramp && s.s1 > d.ball.s - 34 && s.s0 < d.ball.s + 34) || (d.ball.zv > 0 && d.ball.lastRamp === s.ramp && s.s0 > s.ramp.len - 60))) continue;
+                if (!any) { any = true; c.save(); pathPts(c, d.hull); c.clip(); }
+                s.draw(c);
+            }
+            if (any) c.restore();
+        }
+        // ramp lights: chasers along a ramp that was just entered or made, or that scores a jackpot
+        for (const r of ramps) {
+            const jp = jackpot && balls.length > 1 && active;
+            if (r.flash <= 0 && !jp && !(state === 'attract')) continue;
+            c.globalCompositeOperation = 'lighter';
+            const col = jp ? '248,113,113' : r.col.join(','), ph = now * 6;
+            for (let i = 2; i < r.n - 2; i += 6) {
+                const on = (Math.floor(i / 6 - ph) % 4 + 4) % 4 === 0; if (!on) continue;
+                const w = r.HW[i] + 1;
+                for (const sd of [-1, 1]) glow(c, r.X[i] - r.TY[i] * w * sd, r.Y[i] + r.TX[i] * w * sd, 7, col, 0.95, r.Z[i] + 11, true);
+            }
+            c.globalCompositeOperation = 'source-over';
+        }
+        c.setTransform(1, 0, 0, 1, 0, 0); SHX = SHY = 0;
+        if (!msgSeen && active && $('msg').textContent) floorMsg(c, $('msg').textContent);
         if (active && (!scoreSeen || !missionSeen)) miniHud(c, m);
-        if (tilted) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 ' + Math.round(cv.width / 9) + 'px Inter, system-ui, sans-serif'; c.fillStyle = 'rgba(248,113,113,.9)'; const p = P(260, 690, 0); c.fillText('TILT', p[0], p[1]); }
+        if (tilted) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 ' + Math.round(cv.height / 7) + 'px Inter, system-ui, sans-serif'; c.fillStyle = 'rgba(248,113,113,.9)'; const p = P(CX, 760, 0); c.fillText('TILT', p[0], p[1]); }
         if (paused) { c.fillStyle = 'rgba(4,6,13,.55)'; c.fillRect(0, 0, cv.width, cv.height); }
-        if (paused && $('rules').hidden && !asking) { c.fillStyle = '#e9d5ff'; c.font = '800 ' + Math.round(cv.width / 12) + 'px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Paused', cv.width / 2, cv.height / 2); c.font = '600 ' + Math.round(cv.width / 26) + 'px Inter, system-ui, sans-serif'; c.fillText(coarse.matches ? 'Tap the table to resume' : 'Press P to resume', cv.width / 2, cv.height / 2 + cv.width / 10); }
+        if (paused && $('rules').hidden && !asking) { const u = Math.min(cv.width, cv.height * 0.8); c.fillStyle = '#e9d5ff'; c.font = '800 ' + Math.round(u / 11) + 'px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Paused', cv.width / 2, cv.height / 2); c.font = '600 ' + Math.round(u / 26) + 'px Inter, system-ui, sans-serif'; c.fillText(coarse.matches ? 'Tap the table to resume' : 'Press P to resume', cv.width / 2, cv.height / 2 + u / 10); }
     }
 
     // What the scoreboard cannot show, the table does: in a narrow window the mission and the message line are hidden,
@@ -877,21 +1565,22 @@ document.addEventListener('DOMContentLoaded', () => {
         io.observe($('score')); io.observe($('mission')); io.observe($('msg'));
     }
     function cornerText(c, lines, x, align) {
+        const u = Math.min(cv.width, cv.height * 0.75);
         c.textAlign = align; c.textBaseline = 'top';
-        let y = cv.width * 0.022;
+        let y = u * 0.022;
         for (const [text, size, color, weight, font] of lines) {
-            c.font = weight + ' ' + Math.round(cv.width * size) + 'px ' + font;
-            c.lineWidth = cv.width * 0.008; c.strokeStyle = '#04060d'; c.lineJoin = 'round'; c.strokeText(text, x, y);
-            c.fillStyle = color; c.fillText(text, x, y); y += cv.width * size * 1.25;
+            c.font = weight + ' ' + Math.round(u * size) + 'px ' + font;
+            c.lineWidth = u * 0.008; c.strokeStyle = '#04060d'; c.lineJoin = 'round'; c.strokeText(text, x, y);
+            c.fillStyle = color; c.fillText(text, x, y); y += u * size * 1.25;
         }
     }
     function miniHud(c, m) {
-        const sans = 'Inter, system-ui, sans-serif', mono = 'ui-monospace, Consolas, monospace', pad = cv.width * 0.025;
+        const sans = 'Inter, system-ui, sans-serif', mono = 'ui-monospace, Consolas, monospace', pad = Math.min(cv.width, cv.height * 0.75) * 0.025;
         if (!scoreSeen) cornerText(c, [[fmt(score), 0.05, '#fbbf24', 700, mono], [practice ? 'Ball ' + ballNo + ' · practice' : 'Ball ' + Math.min(ballNo, lv.balls) + ' of ' + lv.balls, 0.032, '#e2e8f0', 600, sans]].concat(mult > 1 ? [['Bonus ×' + mult, 0.032, '#e2e8f0', 600, sans]] : []), pad, 'left');
         if (!missionSeen) cornerText(c, [[m.name, 0.04, '#f0abfc', 800, sans], [missionCount + ' / ' + m.n, 0.032, '#e2e8f0', 600, sans]], cv.width - pad, 'right');
     }
     function floorMsg(c, text) {
-        const size = Math.round(cv.width * 0.034), maxW = cv.width * 0.62, p = P(260, 700, 0);
+        const u = Math.min(cv.width, cv.height * 0.75), size = Math.round(u * 0.036), maxW = u * 0.66, p = P(CX, 830, 0);
         c.font = '700 ' + size + 'px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
         const words = text.split(' '), lines = [''];
         for (const w of words) { const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (c.measureText(t).width > maxW && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
@@ -906,7 +1595,10 @@ document.addEventListener('DOMContentLoaded', () => {
         f.pressed = on; redraw = true;
         if (on && !tilted) {
             audio(); tone(140, 90, 0.05, 'triangle', 0.05);
-            if (state === 'play' && !paused) { const lit = lanes.map(l => l.lit); lanes.forEach((l, i) => { l.lit = f === FL ? lit[(i + 1) % 3] : lit[(i + 2) % 3]; }); }
+            if (state === 'play' && !paused) {
+                const lit = lanes.map(l => l.lit); lanes.forEach((l, i) => { l.lit = f === FL ? lit[(i + 1) % 3] : lit[(i + 2) % 3]; });
+                if (skill >= 0 && balls.some(b => b.skillBall && !b.launched)) skill = f === FL ? (skill + 2) % 3 : (skill + 1) % 3;
+            }
         }
     }
     function launchDown() { audio(); if (state === 'attract' || state === 'over') { newGame(); return; } if (!paused) plunger.held = true; }
@@ -919,7 +1611,8 @@ document.addEventListener('DOMContentLoaded', () => {
         say(paused ? 'Paused.' : 'Resumed.', paused ? 0 : 1.2);
     }
     const togglePause = () => asking ? resume() : setPaused(!paused);
-    function releaseAll() { sides.clear(); setFlip(FL, false); setFlip(FR, false); launchUp(); document.querySelectorAll('.pb-pad .on').forEach(el => el.classList.remove('on')); }
+    // Let go of everything (focus lost, a card opened): the plunger eases back without firing
+    function releaseAll() { sides.clear(); setFlip(FL, false); setFlip(FR, false); plunger.held = false; plunger.pull = 0; redraw = true; document.querySelectorAll('.pb-pad .on').forEach(el => el.classList.remove('on')); }
 
     // Missions card: pauses a running game while it is open
     let rulesPaused = false;
@@ -975,8 +1668,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (paused) { setPaused(false); return; }                     // a tap on the paused table resumes it
         const f = e.offsetX < cv.clientWidth / 2 ? FL : FR; sides.set(e.pointerId, f); setFlip(f, true);
     });
-    const release = e => { const f = sides.get(e.pointerId); if (f) { sides.delete(e.pointerId); if (![...sides.values()].includes(f)) setFlip(f, false); } };
-    cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release); cv.addEventListener('pointerleave', release);
+    const releasePtr = e => { const f = sides.get(e.pointerId); if (f) { sides.delete(e.pointerId); if (![...sides.values()].includes(f)) setFlip(f, false); } };
+    cv.addEventListener('pointerup', releasePtr); cv.addEventListener('pointercancel', releasePtr); cv.addEventListener('pointerleave', releasePtr);
     cv.addEventListener('contextmenu', e => e.preventDefault());
     GM.hold($('t-left'), () => setFlip(FL, true), () => setFlip(FL, false));
     GM.hold($('t-right'), () => setFlip(FR, true), () => setFlip(FR, false));
@@ -1003,9 +1696,9 @@ document.addEventListener('DOMContentLoaded', () => {
     $('ov-text').innerHTML = coarse.matches ? 'Tap the left or right half of the table, or the Flip buttons, to flip. Hold <strong>Launch</strong>, then let go.'
         : 'Flippers: <kbd>Z</kbd> and <kbd>/</kbd> or <kbd>←</kbd> <kbd>→</kbd>. Launch: hold <kbd>Space</kbd>, then let go.';
     fit();                                     // size the table before the first paint (no layout shift)
-    // Refit when the window, the scoreboard, the touch buttons, full screen, or the web font change. Games.band uses the
+    // Refit when the window, the console, the touch buttons, full screen, or the web font change. Games.band uses the
     // small viewport height, so a phone's address bar sliding in and out does not resize the table.
-    GM.watch([play, pb, main, hudEl, $('pad-l'), $('pad-r')], fit);
+    GM.watch([play, pb, main, side, hudEl, $('pad-l'), $('pad-r')], fit);
     // Leaving full screen in the middle of a ball pauses the game, so the jump in layout does not cost the ball
     let wasFull = false;
     ['fullscreenchange', 'webkitfullscreenchange', 'gamefocuschange'].forEach(t => document.addEventListener(t, () => {
@@ -1013,30 +1706,38 @@ document.addEventListener('DOMContentLoaded', () => {
         if (wasFull && !full && (state === 'play' || state === 'bonus')) setPaused(true);
         wasFull = full;
     }));
-    reduceMotion.addEventListener('change', () => { redraw = true; });
-    let last = performance.now(), frames = 0, drawn = 0;
+    reduceMotion.addEventListener('change', () => { redraw = true; shake = 0; });
+    let last = performance.now(), frames = 0, drawn = 0, idle = 0;
     function frame(t) {
         update(Math.min(0.033, Math.max(0, (t - last) / 1000))); last = t; frames++;
-        // Draw while the ball is in play or something moved; an idle, paused, or finished table isn't redrawn every frame
+        // Draw while the ball is in play or something moved; an idle, paused, or finished table isn't redrawn every
+        // frame (its lights chase a few times a second, unless the visitor prefers reduced motion)
         const live = (state === 'play' || state === 'bonus') && !paused;
-        if (live || redraw || plunger.held || (!paused && flippers.some(f => f.ang !== (f.pressed ? f.up : f.rest)))) { render(); redraw = false; drawn++; }
+        const demo = (state === 'attract' || state === 'over') && !reduceMotion.matches && ++idle % 6 === 0;
+        if (live || redraw || demo || plunger.held || (!paused && flippers.some(f => f.ang !== (f.pressed ? f.up : f.rest)))) { render(); redraw = false; drawn++; }
         requestAnimationFrame(frame);
     }
     hud(); requestAnimationFrame(frame);
 
     // Test hook: run the simulation synchronously and inspect state
     window.__pinball = {
-        newGame, fire, progress, nudge, openRules, closeRules, setPaused, askNew, resume, setLevel, earn,
+        newGame, fire, progress, nudge, openRules, closeRules, setPaused, askNew, resume, setLevel, earn, shot,
         gameOverNow() { if (state === 'attract') newGame(false); practice = false; gameOver(); },
-        fit: () => ({ w: cssW, h: Math.round(cv.getBoundingClientRect().height), overflow: GM.overflow(play) }), reveal: () => GM.reveal(play, true),
+        fit: () => ({ w: cssW, h: Math.round(cv.getBoundingClientRect().height), overflow: GM.overflow(play), cam: cam.t, dpr: dprNow }), reveal: () => GM.reveal(play, true),
         get records() { return JSON.parse(JSON.stringify(rec)); },
         sim(sec, hz) { const k = hz || 120; for (let i = 0; i < Math.round(sec * k); i++) update(1 / k); },
         step(dt) { update(dt); },
         flip(side, on) { setFlip(side === 'L' ? FL : FR, on); }, setPull(p) { plunger.pull = p; },
         get balls() { return balls; }, get flippers() { return flippers.map(f => ({ ang: f.ang, w: f.w, pressed: f.pressed })); },
         get frames() { return { frames, drawn }; },
-        get state() { return { state, score, ballNo, mult, missionIdx, missionCount, shieldUntil, time, bonus, practice, paused, tilt, tilted, scoreSeen, missionSeen, msgSeen, best, level, G, ballsPerGame: lv.balls, sinks, asking, earnedNow: earnedNow.slice(), msg: $('msg').textContent, lanes: lanes.map(l => l.lit), drops: drops.map(d => d.up) }; },
-        place(x, y, vx, vy) { balls.length = 0; const b = newBall(); Object.assign(b, { x, y, vx, vy, launched: true }); balls.push(b); return b; },
+        get events() { return events; },
+        get state() { return { state, score, ballNo, mult, missionIdx, missionCount, shieldUntil, time, bonus, practice, paused, tilt, tilted, scoreSeen, missionSeen, msgSeen, best, level, G, ballsPerGame: lv.balls, sinks, asking, earnedNow: earnedNow.slice(), msg: $('msg').textContent, lanes: lanes.map(l => l.lit), drops: drops.map(d => d.up), locked, lockLit, kickLit, jackpot, skill, spinner: spinner.half, tour: [...tour] }; },
+        set: o => { if ('missionIdx' in o) { missionIdx = o.missionIdx; missionCount = 0; } if ('lockLit' in o) lockLit = o.lockLit; if ('kickLit' in o) kickLit = o.kickLit; if ('locked' in o) locked = o.locked; if ('skill' in o) skill = o.skill; if ('score' in o) score = o.score; hudDirty = true; },
+        place(x, y, vx, vy) { balls.length = 0; const b = newBall(); Object.assign(b, { x, y, vx, vy, px: x, py: y, launched: true }); balls.push(b); return b; },
+        addBall(x, y, vx, vy) { const b = newBall(); Object.assign(b, { x, y, vx, vy, px: x, py: y, launched: true }); balls.push(b); return b; },
+        geo: () => ({ walls: walls.map(w => ({ ax: w.ax, ay: w.ay, bx: w.bx, by: w.by, rad: w.rad, kind: w.kind, up: w.up })), circles: circles.map(c => ({ x: c.x, y: c.y, r: c.r, kind: c.kind })), ramps: ramps.map(r => ({ id: r.id, X: [...r.X], Y: [...r.Y], Z: [...r.Z], len: r.len })), flippers: flippers.map(f => ({ px: f.px, py: f.py, len: f.len, ang: f.ang, side: f.side })), outline: OUTLINE, saucer: SAUCER, spinner: { x0: spinner.x0, x1: spinner.x1, y: spinner.y } }),
+        cam(t) { camPin = t === undefined || t === null ? null : Math.round(t * 20); fitKey = ''; fit(); return cam.t; },
+        timeRender(n) { const t0 = performance.now(); for (let i = 0; i < (n || 60); i++) render(); return (performance.now() - t0) / (n || 60); },
         render
     };
 });

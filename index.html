@@ -61,8 +61,9 @@
 </script>
 <style>
     .hero { isolation: isolate; }
-    .hero-grid { grid-template-columns: minmax(0, 760px); }
-    .hero-beam { position: absolute; right: -40px; top: 50%; width: min(1100px, 120%); height: 340px; transform: translateY(-50%); z-index: -1; opacity: 0.5; pointer-events: none; }
+    .hero-grid { grid-template-columns: minmax(0, 860px); }
+    /* edge to edge: the script redraws the beam in the svg's own pixels, so it is never stretched */
+    .hero-beam { position: absolute; left: 0; right: 0; top: 50%; width: 100%; max-width: none; height: 340px; transform: translateY(-50%); z-index: -1; opacity: 0.5; pointer-events: none; }
     @media (max-width: 720px) { .hero-beam { opacity: 0.25; top: 30%; } }
     .metrics { margin-top: 2.2rem; }
     .open-to { margin-top: 1.2rem; font-size: 0.9rem; color: var(--ink-muted); }
@@ -92,21 +93,6 @@
     .feature-mini h3 { font-size: 1.02rem; margin: 0; }
     .feature-mini .new { flex-shrink: 0; }
     .feature-mini p { font-size: 0.9rem; color: var(--text-2); margin: 0; line-height: 1.5; }
-    .ft-glass { fill: var(--c6); fill-opacity: .2; stroke: var(--c6); } .ft-coat { stroke: var(--c4); stroke-width: 4; }
-    .ft-gap { fill: var(--surface-2); } .ft-ray { stroke: var(--c2); stroke-width: 2.2; fill: none; } .ft-ref { stroke: var(--c5); stroke-width: 1.8; fill: none; stroke-dasharray: 5 4; }
-    .ft-tr { stroke: var(--c1); stroke-width: 2.2; fill: none; }
-    .ft-cam { fill: var(--surface-2); stroke: var(--border-strong); } .ft-lens { fill: var(--c1); fill-opacity: .2; stroke: var(--c1); }
-    .ft-cone { fill: var(--c6); fill-opacity: .14; stroke: var(--c6); } .ft-part { fill: var(--c3); fill-opacity: .25; stroke: var(--c3); }
-    .ft-grid { stroke: var(--border-strong); stroke-width: .6; } .ft-feat { fill: none; stroke: var(--c5); stroke-width: 1.6; }
-    .ft-axis { fill: none; stroke: var(--border-strong); stroke-width: 1.2; }
-    .ft-sp1, .ft-sp2, .ft-sp3 { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
-    .ft-sp1 { stroke: var(--c1); } .ft-sp2 { stroke: var(--c2); } .ft-sp3 { stroke: var(--c3); }
-    .ft-fill1 { fill: var(--c1); fill-opacity: .08; }
-    .ft-laser { stroke: var(--c5); stroke-width: 1.8; stroke-dasharray: 5 4; } .ft-dot { fill: var(--c5); }
-    .ft-level { fill: none; stroke: var(--text-2); stroke-width: 2; } .ft-dash { stroke-dasharray: 4 3; }
-    .ft-arrow { fill: none; stroke: var(--c4); stroke-width: 2; } .ft-arrowhead { fill: var(--c4); }
-    .ft-cont { fill: var(--c6); fill-opacity: .18; stroke: var(--c6); stroke-width: 1; }
-    .ft-label { fill: var(--muted); font-size: 11px; font-family: var(--font); }
     .res-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1.2rem; margin-top: 1.4rem; }
     .about-stats { margin-top: 2rem; }
     #tools { padding-top: clamp(0.5rem, 2vw, 1.5rem); }
@@ -141,7 +127,7 @@
         <path id="beam-area" fill="url(#beam-fill)"/>
         <path id="beam-top" fill="none" stroke="url(#beam-g)" stroke-width="1.6"/>
         <path id="beam-bot" fill="none" stroke="url(#beam-g)" stroke-width="1.6"/>
-        <line x1="0" y1="170" x2="1100" y2="170" stroke="url(#beam-g)" stroke-width="0.8" stroke-dasharray="3 7"/>
+        <line id="beam-axis" x1="0" y1="170" x2="1100" y2="170" stroke="url(#beam-g)" stroke-width="0.8" stroke-dasharray="3 7"/>
     </svg>
     <div class="wrap hero-grid">
         <div>
@@ -180,14 +166,7 @@
         </div>
         <div class="feature-pair">
             <a class="card feature-tool" href="/beta/ion-optics/">
-                <svg viewBox="0 0 420 200" aria-hidden="true">
-                    <line class="ft-ref" x1="10" y1="100" x2="410" y2="100"/>
-                    <rect class="ft-cam" x="60" y="34" width="86" height="20" rx="3"/><rect class="ft-cam" x="60" y="146" width="86" height="20" rx="3"/>
-                    <rect class="ft-lens" x="160" y="34" width="86" height="20" rx="3"/><rect class="ft-lens" x="160" y="146" width="86" height="20" rx="3"/>
-                    <rect class="ft-cam" x="260" y="34" width="86" height="20" rx="3"/><rect class="ft-cam" x="260" y="146" width="86" height="20" rx="3"/>
-                    <path class="ft-tr" d="M10 72H150C220 72 300 88 392 100M10 86H150C220 86 300 94 392 100M10 114H150C220 114 300 106 392 100M10 128H150C220 128 300 112 392 100"/>
-                    <rect class="ft-part" x="392" y="60" width="8" height="80"/>
-                </svg>
+                <svg viewBox="0 0 420 200" aria-hidden="true" data-art="ion-optics"></svg>
                 <div>
                     <span class="new">Beta</span>
                     <h3>Ion Optics Workbench</h3>
@@ -196,18 +175,7 @@
                 </div>
             </a>
             <a class="card feature-tool" href="/beta/cross-sections/">
-                <svg viewBox="0 0 420 200" aria-hidden="true">
-                    <path class="ft-axis" d="M34 14V170H406"/>
-                    <path class="ft-grid" d="M34 50H406M34 90H406M34 130H406M110 170V174M190 170V174M270 170V174M350 170V174"/>
-                    <path class="ft-fill1" d="M34 168C70 160 90 60 130 40C170 20 200 60 240 110C270 148 300 162 406 168V170H34Z"/>
-                    <path class="ft-sp1" d="M34 168C70 160 90 60 130 40C170 20 200 60 240 110C270 148 300 162 406 168"/>
-                    <path class="ft-sp2" d="M60 162L80 152L90 122L98 142L108 96L116 128L126 72L134 110L144 58L152 104L164 70L174 118L186 96L198 136L212 124L228 150L250 146L270 158L300 162L340 166"/>
-                    <path class="ft-sp3" d="M190 168C230 164 262 118 296 110C330 102 362 140 406 164"/>
-                    <line class="ft-laser" x1="236" y1="22" x2="236" y2="170"/>
-                    <circle class="ft-dot" cx="236" cy="106" r="4"/>
-                    <circle class="ft-dot" cx="236" cy="152" r="4"/>
-                    <text class="ft-label" x="242" y="34">λ</text>
-                </svg>
+                <svg viewBox="0 0 420 200" aria-hidden="true" data-art="cross-sections"></svg>
                 <div>
                     <span class="new">Beta</span>
                     <h3>Absorption Cross-Section Atlas</h3>
@@ -218,58 +186,22 @@
         </div>
         <div class="feature-row">
             <a class="card feature-mini" href="/beta/thermochem/">
-                <svg viewBox="0 0 160 64" aria-hidden="true">
-                    <path class="ft-level" d="M14 54H62"/>
-                    <path class="ft-level" d="M100 30H146"/>
-                    <path class="ft-level ft-dash" d="M100 14H146"/>
-                    <path class="ft-ref" d="M62 54C82 54 84 30 100 30"/>
-                    <path class="ft-arrow" d="M38 54V16"/>
-                    <path class="ft-arrowhead" d="M33 18L38 7L43 18Z"/>
-                    <text class="ft-label" x="44" y="30">hν</text>
-                    <text class="ft-label" x="120" y="44">D₀</text>
-                </svg>
+                <svg viewBox="0 0 160 64" aria-hidden="true" data-art="thermochem"></svg>
                 <div class="mini-head"><h3>Thermochemistry Lab</h3><span class="new">Beta</span></div>
                 <p>Bond energies and photolysis thresholds from Argonne's Active Thermochemical Tables, with excited products, photofragment recoil and imaging radii, beam collision energetics, and uncertainty budgets from ATcT's covariances.</p>
             </a>
             <a class="card feature-mini" href="/tools/pulse-bandwidth/">
-                <svg viewBox="0 0 160 64" aria-hidden="true">
-                    <path class="ft-axis" d="M8 54H70M90 54H152"/>
-                    <path class="ft-sp1" d="M8 53C26 53 31 10 39 10C47 10 52 53 70 53"/>
-                    <path class="ft-sp2" d="M90 53C100 53 108 14 121 14C134 14 142 53 152 53"/>
-                    <path class="ft-arrow" d="M73 32H87"/>
-                    <path class="ft-arrowhead" d="M86 28L93 32L86 36ZM74 28L67 32L74 36Z"/>
-                    <text class="ft-label" x="30" y="62">Δt</text>
-                    <text class="ft-label" x="112" y="62">Δν</text>
-                </svg>
+                <svg viewBox="0 0 160 64" aria-hidden="true" data-art="pulse-bandwidth"></svg>
                 <div class="mini-head"><h3>Pulse Duration &amp; Bandwidth</h3><span class="new">New</span></div>
                 <p>Time–bandwidth product, transform limit, and dispersion: how nanosecond, picosecond, and femtosecond lasers reach their pulse widths.</p>
             </a>
             <a class="card feature-mini" href="/tools/rempi-schemes/">
-                <svg viewBox="0 0 160 64" aria-hidden="true">
-                    <rect class="ft-cont" x="34" y="6" width="92" height="12" rx="2"/>
-                    <path class="ft-level" d="M34 56H126"/>
-                    <path class="ft-level" d="M34 36H126"/>
-                    <path class="ft-arrow" d="M80 56V42M80 36V22"/>
-                    <path class="ft-arrowhead" d="M75 43L80 34L85 43ZM75 23L80 14L85 23Z"/>
-                    <circle class="ft-dot" cx="106" cy="12" r="3"/>
-                    <text class="ft-label" x="134" y="16">e⁻</text>
-                    <text class="ft-label" x="86" y="50">hν</text>
-                    <text class="ft-label" x="86" y="31">hν</text>
-                </svg>
+                <svg viewBox="0 0 160 64" aria-hidden="true" data-art="rempi-schemes"></svg>
                 <div class="mini-head"><h3>REMPI Scheme Planner</h3><span class="new">New</span></div>
                 <p>Wavelengths, level diagrams, and laser sources for resonance-enhanced multiphoton ionization schemes.</p>
             </a>
             <a class="card feature-mini" href="/tools/vision-system-configurator/">
-                <svg viewBox="0 0 160 64" aria-hidden="true">
-                    <rect class="ft-cam" x="8" y="22" width="30" height="22" rx="3"/>
-                    <rect class="ft-lens" x="38" y="26" width="12" height="14" rx="2"/>
-                    <polygon class="ft-cone" points="50,33 112,10 112,56"/>
-                    <rect class="ft-part" x="110" y="12" width="4" height="42"/>
-                    <g transform="translate(122 14)">
-                        <path class="ft-grid" d="M0 0V36M9 0V36M18 0V36M27 0V36M0 0H27M0 9H27M0 18H27M0 27H27M0 36H27"/>
-                        <circle class="ft-feat" cx="13.5" cy="18" r="7"/>
-                    </g>
-                </svg>
+                <svg viewBox="0 0 160 64" aria-hidden="true" data-art="vision-system-configurator"></svg>
                 <div class="mini-head"><h3>Vision System Configurator</h3></div>
                 <p>Enter field of view, working distance, and smallest defect to get a sensor and lens, a drawing of the setup, and checks for resolution, depth of field, motion blur, bandwidth, and lighting.</p>
             </a>
@@ -664,19 +596,34 @@
 
 <script>
 // Gaussian-beam envelope behind the hero: w(z) = w0·sqrt(1 + (z/zR)²)
+// The svg spans the hero edge to edge. From 1100 px up the viewBox is the svg's own width in pixels, so the beam keeps
+// its shape on any screen; below that the 1100-unit drawing is squeezed to fit, as it always was on phones.
+// The waist sits under the right part of the text column (78 % of the way across it).
 (function () {
-    var W = 1100, cy = 170, z0 = 820, w0 = 16, zR = 120, n = 120;
-    var top = '', bot = '', area = '';
-    for (var i = 0; i <= n; i++) {
-        var x = W * i / n, w = w0 * Math.sqrt(1 + Math.pow((x - z0) / zR, 2));
-        w = Math.min(w, 165);
-        top += (i ? 'L' : 'M') + x.toFixed(1) + ',' + (cy - w).toFixed(1);
-        bot += (i ? 'L' : 'M') + x.toFixed(1) + ',' + (cy + w).toFixed(1);
+    var svg = document.querySelector('.hero-beam'); if (!svg) return;
+    var col = document.querySelector('.hero-grid > div');
+    var H = 340, cy = 170, w0 = 16, zR = 120, last = -1;
+    function draw() {
+        var W = svg.getBoundingClientRect().width || 1100, VW = Math.max(W, 1100), k = VW / W;
+        if (Math.round(W) === last) return; last = Math.round(W);
+        var z0 = 0.745 * VW;
+        if (col) { var c = col.getBoundingClientRect(), s = svg.getBoundingClientRect(); if (c.width) z0 = (c.left - s.left + 0.78 * c.width) * k; }
+        var n = Math.max(120, Math.round(VW / 9)), top = '', bot = '';
+        for (var i = 0; i <= n; i++) {
+            var x = VW * i / n, w = Math.min(w0 * Math.sqrt(1 + Math.pow((x - z0) / zR, 2)), 165);
+            top += (i ? 'L' : 'M') + x.toFixed(1) + ',' + (cy - w).toFixed(1);
+            bot += (i ? 'L' : 'M') + x.toFixed(1) + ',' + (cy + w).toFixed(1);
+        }
+        var back = bot.replace(/^M/, 'L').split('L').filter(Boolean).reverse().map(function (p) { return 'L' + p; }).join('');
+        svg.setAttribute('viewBox', '0 0 ' + VW.toFixed(1) + ' ' + H);
+        document.getElementById('beam-top').setAttribute('d', top);
+        document.getElementById('beam-bot').setAttribute('d', bot);
+        document.getElementById('beam-area').setAttribute('d', top + back + 'Z');
+        document.getElementById('beam-axis').setAttribute('x2', VW.toFixed(1));
     }
-    var back = bot.replace(/^M/, 'L').split('L').filter(Boolean).reverse().map(function (p) { return 'L' + p; }).join('');
-    document.getElementById('beam-top').setAttribute('d', top);
-    document.getElementById('beam-bot').setAttribute('d', bot);
-    document.getElementById('beam-area').setAttribute('d', top + back + 'Z');
+    draw();
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(svg);
+    else window.addEventListener('resize', draw);
 })();
 </script>
 </body>
